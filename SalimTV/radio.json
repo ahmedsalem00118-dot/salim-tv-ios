@@ -1,0 +1,266 @@
+[
+ {
+  "id": "quran_cairo",
+  "ar": "إذاعة القرآن الكريم من القاهرة",
+  "en": "Holy Quran Radio - Cairo",
+  "country": "egypt",
+  "cat": "quran",
+  "url": "https://stream.radiojar.com/8s5u5tpdtwzuv"
+ },
+ {
+  "id": "quran_saudi_official",
+  "ar": "إذاعة القرآن الكريم السعودية (الرسمية)",
+  "en": "Saudi Holy Quran Radio (SBA)",
+  "country": "saudi",
+  "cat": "quran",
+  "url": "https://live.kwikmotion.com/sbrksaquranradiolive/ksaquranradio/chunks.m3u8"
+ },
+ {
+  "id": "quran_makkah",
+  "ar": "إذاعة القرآن الكريم - مكة المكرمة",
+  "en": "Holy Quran Radio - Makkah",
+  "country": "saudi",
+  "cat": "quran",
+  "url": "https://stream.radiojar.com/4wqre23fytzuv"
+ },
+ {
+  "id": "nida_alislam_makkah",
+  "ar": "إذاعة نداء الإسلام - مكة المكرمة",
+  "en": "Nida Al-Islam Radio - Makkah",
+  "country": "saudi",
+  "cat": "quran",
+  "url": "https://live.kwikmotion.com/sbrksanidaalislamradiolive/ksanidaalislamradio/chunks.m3u8"
+ },
+ {
+  "id": "qari_abdulbasit",
+  "ar": "إذاعة الشيخ عبد الباسط عبد الصمد (مجود)",
+  "en": "Sheikh Abdul Basit Abdus Samad",
+  "country": "egypt",
+  "cat": "quran",
+  "url": "https://qurango.net/radio/abdulbasit_abdulsamad_mojawwad"
+ },
+ {
+  "id": "qari_minshawi",
+  "ar": "إذاعة الشيخ محمد صديق المنشاوي",
+  "en": "Sheikh Mohamed Siddiq El-Minshawi",
+  "country": "egypt",
+  "cat": "quran",
+  "url": "https://qurango.net/radio/mohammed_siddiq_alminshawi"
+ },
+ {
+  "id": "qari_husary",
+  "ar": "إذاعة الشيخ محمود خليل الحصري",
+  "en": "Sheikh Mahmoud Khalil Al-Husary",
+  "country": "egypt",
+  "cat": "quran",
+  "url": "https://qurango.net/radio/mahmoud_khalil_alhussary"
+ },
+ {
+  "id": "qari_mustafa_ismail",
+  "ar": "إذاعة الشيخ مصطفى إسماعيل",
+  "en": "Sheikh Mustafa Ismail",
+  "country": "egypt",
+  "cat": "quran",
+  "url": "https://qurango.net/radio/mustafa_ismail"
+ },
+ {
+  "id": "qari_albanna",
+  "ar": "إذاعة الشيخ محمود علي البنا",
+  "en": "Sheikh Mahmoud Ali Al-Banna",
+  "country": "egypt",
+  "cat": "quran",
+  "url": "https://radio.xecod.com/station/albanna"
+ },
+ {
+  "id": "qari_sudais",
+  "ar": "إذاعة الشيخ عبد الرحمن السديس",
+  "en": "Sheikh Abdulrahman Al-Sudais",
+  "country": "saudi",
+  "cat": "quran",
+  "url": "https://qurango.net/radio/abdulrahman_alsudaes"
+ },
+ {
+  "id": "qari_dosari",
+  "ar": "إذاعة الشيخ ياسر الدوسري",
+  "en": "Sheikh Yasser Al-Dosari",
+  "country": "saudi",
+  "cat": "quran",
+  "url": "https://qurango.net/radio/yasser_aldosari"
+ },
+ {
+  "id": "qari_shuraim",
+  "ar": "إذاعة الشيخ سعود الشريم",
+  "en": "Sheikh Saud Al-Shuraim",
+  "country": "saudi",
+  "cat": "quran",
+  "url": "https://qurango.net/radio/saud_alshuraim"
+ },
+ {
+  "id": "eg_9090",
+  "ar": "راديو 9090 مصر",
+  "en": "Radio 9090 Egypt",
+  "country": "egypt",
+  "cat": "egypt",
+  "url": "https://9090streaming.mobtada.com/9090FMEGYPT"
+ },
+ {
+  "id": "eg_onsport",
+  "ar": "أون سبورت إف إم (On Sport FM)",
+  "en": "On Sport FM Egypt",
+  "country": "egypt",
+  "cat": "egypt",
+  "url": "https://carina.streamerr.co:2020/stream/OnSportFM"
+ },
+ {
+  "id": "eg_radiohits",
+  "ar": "راديو هيتس القاهرة (Radio Hits)",
+  "en": "Radio Hits Cairo",
+  "country": "egypt",
+  "cat": "egypt",
+  "url": "https://radiohits882.radioca.st/;"
+ },
+ {
+  "id": "eg_shaaby",
+  "ar": "شعبي إف إم (Shaaby FM)",
+  "en": "Shaaby FM Egypt",
+  "country": "egypt",
+  "cat": "egypt",
+  "url": "https://radio95.radioca.st/;"
+ },
+ {
+  "id": "eg_nrj",
+  "ar": "إنيرجي مصر (NRJ Egypt)",
+  "en": "NRJ Egypt",
+  "country": "egypt",
+  "cat": "egypt",
+  "url": "https://nrjstreaming.ahmed-melege.com/nrjegypt"
+ },
+ {
+  "id": "eg_90sfm",
+  "ar": "تسعينات إف إم (90s FM)",
+  "en": "90s FM Egypt",
+  "country": "egypt",
+  "cat": "egypt",
+  "url": "https://eu1.fastcast4u.com/proxy/prontofm?mp=/1"
+ },
+ {
+  "id": "eg_gouna",
+  "ar": "راديو الجونة (El Gouna Radio)",
+  "en": "El Gouna Radio",
+  "country": "egypt",
+  "cat": "egypt",
+  "url": "http://82.201.132.237:8000/;stream.mp3"
+ },
+ {
+  "id": "eg_wayak",
+  "ar": "راديو وياك (Radio Wayak)",
+  "en": "Radio Wayak Egypt",
+  "country": "egypt",
+  "cat": "egypt",
+  "url": "https://work.radiowayak.org/listen/live/live.mp3"
+ },
+ {
+  "id": "sa_riyadh",
+  "ar": "إذاعة الرياض (SBA Riyadh)",
+  "en": "Riyadh Radio",
+  "country": "saudi",
+  "cat": "saudi",
+  "url": "https://live.kwikmotion.com/sbrksariyadhradiolive/ksariyadhradio/chunks.m3u8"
+ },
+ {
+  "id": "sa_jeddah",
+  "ar": "إذاعة جدة (SBA Jeddah)",
+  "en": "Jeddah Radio",
+  "country": "saudi",
+  "cat": "saudi",
+  "url": "https://live.kwikmotion.com/sbrksajeddahradiolive/ksajeddahradio/chunks.m3u8"
+ },
+ {
+  "id": "sa_saudia",
+  "ar": "الإذاعة السعودية (Saudia Radio)",
+  "en": "Saudia Radio",
+  "country": "saudi",
+  "cat": "saudi",
+  "url": "https://live.kwikmotion.com/sbrksasaudiaradiolive/ksasaudiaradio/chunks.m3u8"
+ },
+ {
+  "id": "sa_ikhbariya",
+  "ar": "إذاعة الإخبارية السعودية",
+  "en": "Al-Ikhbariya Radio",
+  "country": "saudi",
+  "cat": "saudi",
+  "url": "https://live.kwikmotion.com/sbrksaalikhbariyaradiolive/ksaalikhbariyaradio/chunks.m3u8"
+ },
+ {
+  "id": "sa_khuzama",
+  "ar": "إذاعة خزامى السعودية",
+  "en": "Khuzama FM",
+  "country": "saudi",
+  "cat": "saudi",
+  "url": "https://live.kwikmotion.com/sbrksakhuzamaradiolive/khuzama/chunks.m3u8"
+ },
+ {
+  "id": "sa_mbcfm",
+  "ar": "إم بي سي إف إم (MBC FM)",
+  "en": "MBC FM Saudi",
+  "country": "saudi",
+  "cat": "saudi",
+  "url": "https://radio-mbcfm.mbc.net/radio-mbcfm_1.m3u8"
+ },
+ {
+  "id": "sa_panorama",
+  "ar": "بانوراما إف إم (Panorama FM)",
+  "en": "Panorama FM Saudi",
+  "country": "saudi",
+  "cat": "saudi",
+  "url": "https://radio-panoramafm.mbc.net/radio-panoramafm_1.m3u8"
+ },
+ {
+  "id": "sa_alarabiya",
+  "ar": "العربية إف إم (Al Arabiya FM)",
+  "en": "Al Arabiya FM",
+  "country": "saudi",
+  "cat": "saudi",
+  "url": "https://fm.alarabiya.net/fm/myStream/playlist.m3u8"
+ },
+ {
+  "id": "sa_mbcmood",
+  "ar": "إم بي سي مود (MBC Mood)",
+  "en": "MBC Mood",
+  "country": "saudi",
+  "cat": "saudi",
+  "url": "https://radio-mbc-mood.mbc.net/radio-mbc-mood.m3u8"
+ },
+ {
+  "id": "sa_alifalif",
+  "ar": "ألف ألف إف إم (Alif Alif FM)",
+  "en": "Alif Alif FM",
+  "country": "saudi",
+  "cat": "saudi",
+  "url": "https://alifalifjobs.com/radio/8000/AlifAlifLive.mp3"
+ },
+ {
+  "id": "sa_rotana",
+  "ar": "روتانا إف إم السعودية (Rotana FM)",
+  "en": "Rotana FM KSA",
+  "country": "saudi",
+  "cat": "saudi",
+  "url": "http://philae.shoutca.st:8250/stream"
+ },
+ {
+  "id": "sa_ufm",
+  "ar": "إذاعة يو إف إم الرياضية (UFM Radio)",
+  "en": "UFM Radio KSA",
+  "country": "saudi",
+  "cat": "saudi",
+  "url": "https://stream.ufmradio.com:8003/;"
+ },
+ {
+  "id": "sa_mixfm",
+  "ar": "ميكس إف إم السعودية (Mix FM KSA)",
+  "en": "Mix FM KSA",
+  "country": "saudi",
+  "cat": "saudi",
+  "url": "https://s1.voscast.com:11377/live.mp3"
+ }
+]
