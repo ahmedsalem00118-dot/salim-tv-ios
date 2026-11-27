@@ -7,6 +7,7 @@ final class SectionIndex: ObservableObject {
     @Published var loading = false
     @Published var progress = ""
     @Published var error: String? = nil
+    @Published var counts: [String: Int] = [:]
     private let kind: String
     private var started = false
     init(kind: String) { self.kind = kind }
@@ -50,7 +51,8 @@ final class SectionIndex: ObservableObject {
     }
     private func apply(_ list: [Item]) async {
         let n = await Task.detached(priority: .userInitiated) { list.map { normSearch($0.name) } }.value
-        await MainActor.run { items = list; norm = n }
+        var c: [String: Int] = [:]; for i in list { c[i.cat, default: 0] += 1 }
+        await MainActor.run { items = list; norm = n; counts = c }
     }
     func search(_ q: String) -> [Item] {
         let words = normSearch(q).split(separator: " ").map(String.init)
@@ -64,11 +66,29 @@ final class SectionIndex: ObservableObject {
     }
 }
 
+final class SectionIndexes {
+    static let shared = SectionIndexes()
+    private var map: [String: SectionIndex] = [:]
+    func get(_ kind: String) -> SectionIndex {
+        let key = AppState.shared.activeId + "|" + kind
+        if let i = map[key] { return i }
+        let i = SectionIndex(kind: kind); map[key] = i; return i
+    }
+}
+
+extension Color {
+    static let panel = Color(red: 7/255, green: 8/255, blue: 13/255)
+    static let section = Color(red: 5/255, green: 5/255, blue: 8/255)
+    static let selCat = Color(red: 43/255, green: 101/255, blue: 117/255)
+}
+
 struct SectionView: View {
     @EnvironmentObject var st: AppState
     let kind: String
     @Binding var play: PlayRoute?
-    @StateObject var index: SectionIndex
+    @ObservedObject var index: SectionIndex
+    @State var catQ = ""
+    @State var showSearch = false
     @State var cats: [Category] = []
     @State var sel: String? = nil
     @State var list: [Item] = []
@@ -80,7 +100,7 @@ struct SectionView: View {
     @State var showOrder = false
 
     init(kind: String, play: Binding<PlayRoute?>) {
-        self.kind = kind; self._play = play; self._index = StateObject(wrappedValue: SectionIndex(kind: kind))
+        self.kind = kind; self._play = play; self.index = SectionIndexes.shared.get(kind)
     }
 
     var visibleCats: [Category] {
@@ -95,17 +115,43 @@ struct SectionView: View {
         return st.resume.filter { $0.req.key.hasPrefix(p) }
     }
 
+    var sidebarW: CGFloat { min(max(UIScreen.main.bounds.width * 0.32, 112), 240) }
+    var selName: String {
+        if sel == "__fav" { return tr("المفضلة", "Favorites") }
+        if sel == "__cont" { return tr("متابعة المشاهدة", "Continue watching") }
+        return cats.first(where: { $0.id == sel })?.name ?? title
+    }
+    var selCount: Int? {
+        if sel == "__fav" { return favList.count }
+        if sel == "__cont" { return contList.count }
+        if let s = sel { return index.counts[s] }
+        return nil
+    }
+    var kindLabel: String { kind == "live" ? tr("قناة", "channels") : kind == "vod" ? tr("فيلم", "movies") : tr("مسلسل", "series") }
+
     var body: some View {
         NavigationView {
             ZStack {
-                Color.bg.ignoresSafeArea()
-                VStack(spacing: 8) {
-                    SearchField(text: $q, placeholder: tr("ابحث في هذا القسم", "Search this section"))
-                    if !shownQ.isEmpty { searchResults } else { browse }
+                Color.section.ignoresSafeArea()
+                VStack(spacing: 0) {
+                    HStack(spacing: 8) {
+                        Button { showOrder = true } label: { Image(systemName: "arrow.up.arrow.down").foregroundColor(.white).padding(8) }
+                        Spacer()
+                        Text(selName).font(.system(size: 18, weight: .bold)).foregroundColor(.white).lineLimit(1)
+                        if let c = selCount { Text("(\(c))").font(.system(size: 14, weight: .bold)).foregroundColor(.accent) }
+                        Spacer()
+                        Button { showSearch.toggle(); if !showSearch { q = ""; shownQ = "" } } label: { Image(systemName: showSearch ? "xmark" : "magnifyingglass").foregroundColor(.white).padding(8) }
+                    }.padding(.horizontal, 10).frame(height: 48).background(Color.panel)
+                    Rectangle().fill(Color.white.opacity(0.12)).frame(height: 1)
+                    if showSearch { SearchField(text: $q, placeholder: tr("ابحث في هذا القسم", "Search this section")).padding(.vertical, 6) }
+                    HStack(spacing: 0) {
+                        sidebar.frame(width: sidebarW).background(Color.panel)
+                        Rectangle().fill(Color.white.opacity(0.12)).frame(width: 1)
+                        Group { if !shownQ.isEmpty { searchResults } else { content } }.frame(maxWidth: .infinity)
+                    }
                 }
             }
-            .navigationBarTitle(Text(title), displayMode: .inline)
-            .navigationBarItems(trailing: Button { showOrder = true } label: { Image(systemName: "arrow.up.arrow.down") })
+            .navigationBarHidden(true)
             .sheet(isPresented: $showOrder) { OrderSheet(key: "cats:\(kind)", entries: arabicFirstCats(cats).map { ($0.id, $0.name) }) }
         }
         .navigationViewStyle(.stack)
@@ -114,6 +160,45 @@ struct SectionView: View {
             limit = 100
             let t = v
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { if q == t { shownQ = t.trimmingCharacters(in: .whitespaces); if shownQ.isEmpty { shownQ = "" } } }
+        }
+    }
+
+    func sideRow(_ label: String, _ count: String, _ on: Bool, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 4) {
+                Text(label).font(.system(size: 13, weight: on ? .bold : .regular)).foregroundColor(.white).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
+                if !count.isEmpty { Text(count).font(.system(size: 11, design: .monospaced)).foregroundColor(Color(white: 0.72)) }
+            }.padding(.horizontal, 10).padding(.vertical, 12).background(on ? Color.selCat : Color.clear)
+        }.buttonStyle(.plain)
+    }
+
+    var sidebar: some View {
+        VStack(spacing: 6) {
+            HStack(spacing: 6) {
+                Image(systemName: "magnifyingglass").font(.system(size: 11)).foregroundColor(.gray)
+                TextField(tr("بحث في الأقسام", "Search categories"), text: $catQ).font(.system(size: 12)).foregroundColor(.white).disableAutocorrection(true).autocapitalization(.none)
+            }.padding(8).background(Color(red: 20/255, green: 20/255, blue: 24/255)).cornerRadius(10)
+            .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.white.opacity(0.12), lineWidth: 1)).padding(.horizontal, 6).padding(.top, 6)
+            HStack { Text(kindLabel).font(.system(size: 11)).foregroundColor(.gray); Spacer()
+                Text(index.items.isEmpty ? "…" : fmtNum(index.items.count)).font(.system(size: 12, weight: .bold, design: .monospaced)).foregroundColor(.accent) }
+                .padding(.horizontal, 10).padding(.vertical, 6).background(Color(red: 14/255, green: 15/255, blue: 22/255)).cornerRadius(8).padding(.horizontal, 6)
+            ScrollView {
+                LazyVStack(spacing: 0) {
+                    sideRow("★ " + tr("المفضلة", "Favorites"), "\(favList.count)", sel == "__fav") { sel = "__fav" }
+                    if kind != "live" { sideRow("▶ " + tr("متابعة المشاهدة", "Continue watching"), "\(contList.count)", sel == "__cont") { sel = "__cont" } }
+                    ForEach(visibleCats.filter { catQ.isEmpty || $0.name.localizedCaseInsensitiveContains(catQ) }) { c in
+                        sideRow((st.isLocked("cat:\(kind):\(c.id)") ? "🔒 " : "") + c.name, index.counts[c.id].map { "\($0)" } ?? "", sel == c.id) { sel = c.id; Task { await loadItems(c.id) } }
+                        Rectangle().fill(Color.white.opacity(0.07)).frame(height: 1)
+                    }
+                }
+            }
+            if let s = sel, s != "__fav", s != "__cont", st.pinSet {
+                let k = "cat:\(kind):\(s)"
+                Rectangle().fill(Color.white.opacity(0.12)).frame(height: 1)
+                Button { if st.unlocked { st.toggleLock(k) } } label: {
+                    Text(st.isLocked(k) ? "🔓 " + tr("إظهار التصنيف", "Unhide category") : "🙈 " + tr("إخفاء التصنيف", "Hide category")).font(.system(size: 12, weight: .semibold)).foregroundColor(st.unlocked ? .white : .gray).padding(.vertical, 10)
+                }
+            }
         }
     }
 
@@ -133,26 +218,6 @@ struct SectionView: View {
         }
     }
 
-    var browse: some View {
-        VStack(spacing: 6) {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ChipView(text: "★ " + tr("المفضلة", "Favorites") + " (\(favList.count))", selected: sel == "__fav", accent: .orange) { sel = "__fav" }
-                    if kind != "live" { ChipView(text: "▶ " + tr("متابعة المشاهدة", "Continue") + " (\(contList.count))", selected: sel == "__cont", accent: .blue) { sel = "__cont" } }
-                    ForEach(visibleCats) { c in
-                        ChipView(text: (st.isLocked("cat:\(kind):\(c.id)") ? "🔒 " : "") + c.name, selected: sel == c.id) { sel = c.id; Task { await loadItems(c.id) } }
-                    }
-                }.padding(.horizontal, 12)
-            }
-            if let s = sel, s != "__fav", s != "__cont", st.pinSet {
-                let k = "cat:\(kind):\(s)"
-                Button(st.isLocked(k) ? tr("🔓 إظهار التصنيف", "🔓 Unhide category") : tr("🔒 إخفاء التصنيف", "🔒 Hide category")) { if st.unlocked { st.toggleLock(k) } }
-                    .font(.footnote).foregroundColor(st.unlocked ? .accent : .gray)
-            }
-            content
-        }
-    }
-
     @ViewBuilder var content: some View {
         if sel == "__fav" {
             if favList.isEmpty { Spacer(); Text(tr("لا توجد مفضلة بعد", "No favorites yet")).foregroundColor(.white); Spacer() }
@@ -160,7 +225,7 @@ struct SectionView: View {
         } else if sel == "__cont" {
             if contList.isEmpty { Spacer(); Text(tr("لا شيء للمتابعة", "Nothing to continue")).foregroundColor(.white); Spacer() }
             else {
-                ScrollView { LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), spacing: 10)], spacing: 12) {
+                ScrollView { LazyVGrid(columns: [GridItem(.adaptive(minimum: 104), spacing: 10)], spacing: 10) {
                     ForEach(contList, id: \.req.key) { r in
                         Button { var q = r.req; q.startSec = r.pos; play = PlayRoute(queue: [q], index: 0) } label: {
                             Poster(item: Item(kind: "resume", id: r.req.key, name: r.req.title, icon: r.req.icon))
@@ -204,23 +269,14 @@ struct ItemsGrid: View {
     @Binding var play: PlayRoute?
     var body: some View {
         ScrollView {
-            if kind == "live" {
-                LazyVStack(spacing: 8) {
-                    ForEach(items) { ch in
-                        HStack {
-                            ItemLinkRow(item: ch, play: $play)
-                            Button { st.toggleFav(ch) } label: { Text(st.isFav(ch) ? "★" : "☆").font(.title2).foregroundColor(.orange) }
-                        }.padding(10).background(Color.card).cornerRadius(12)
-                    }
-                }.padding(12)
-            } else {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), spacing: 10)], spacing: 12) {
-                    ForEach(items) { it in ItemLink(item: it, play: $play) }
-                }.padding(12)
-            }
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: kind == "live" ? 100 : 104), spacing: 10)], spacing: 10) {
+                ForEach(items) { it in ItemLink(item: it, play: $play) }
+            }.padding(10)
         }
     }
 }
+
+func fmtNum(_ n: Int) -> String { let f = NumberFormatter(); f.numberStyle = .decimal; f.locale = Locale(identifier: "en_US"); return f.string(from: NSNumber(value: n)) ?? "\(n)" }
 
 struct ItemLinkRow: View {
     @EnvironmentObject var st: AppState

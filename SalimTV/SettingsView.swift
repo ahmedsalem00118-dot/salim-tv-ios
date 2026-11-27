@@ -73,7 +73,8 @@ struct SettingsView: View {
                 }
                 Section {
                     if let a = st.acct { Text(a.exp.map { tr("ينتهي الاشتراك: ", "Expires: ") + Date(timeIntervalSince1970: $0).formatted(date: .numeric, time: .omitted) } ?? tr("بدون تاريخ انتهاء", "No expiry date")) }
-                    Button(tr("تسجيل الخروج", "Log out")) { st.logout() }.foregroundColor(.red)
+                    Button(tr("👥 إدارة الحسابات", "👥 Accounts")) { st.showAccounts = true }.foregroundColor(.accent)
+                    Button(tr("تسجيل خروج من هذا الحساب", "Log out of this account")) { st.logout() }.foregroundColor(.red)
                     Text("Salim TV iOS 1.0").foregroundColor(.gray)
                 }
             }

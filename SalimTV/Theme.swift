@@ -36,8 +36,8 @@ struct ChipView: View {
         Button(action: action) {
             Text(text).font(.system(size: 15, weight: .semibold)).foregroundColor(.white)
                 .padding(.horizontal, 14).padding(.vertical, 8)
-                .background(selected ? accent : Color.chip).cornerRadius(14)
-                .overlay(RoundedRectangle(cornerRadius: 14).stroke(selected ? accent : Color.white.opacity(0.12), lineWidth: 1))
+                .background(selected ? accent : Color.chip).cornerRadius(20)
+                .overlay(RoundedRectangle(cornerRadius: 20).stroke(selected ? accent : Color.white.opacity(0.12), lineWidth: 1))
         }.buttonStyle(.plain)
     }
 }
@@ -57,20 +57,42 @@ struct SearchField: View {
 }
 
 struct Poster: View {
+    @EnvironmentObject var st: AppState
     let item: Item
+    var isLive: Bool { item.kind == "live" || item.kind == "radio" }
+    var rating: Int? {
+        guard item.kind == "vod" || item.kind == "series", let r = Double(item.extra), r > 0 else { return nil }
+        return min(10, Int(r.rounded()))
+    }
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            ZStack {
-                Color.card
+        VStack(spacing: 0) {
+            ZStack(alignment: .topLeading) {
+                Color(red: 11/255, green: 15/255, blue: 30/255)
                 if let u = item.icon, let url = URL(string: u) {
                     AsyncImage(url: url) { ph in
-                        switch ph { case .success(let img): img.resizable().scaledToFill(); default: Color.card }
+                        switch ph {
+                        case .success(let img): if isLive { img.resizable().scaledToFit().padding(12) } else { img.resizable().scaledToFill() }
+                        default: Color.clear
+                        }
                     }
+                } else {
+                    Text(item.kind == "live" ? "📺" : item.kind == "series" ? "🗂" : item.kind == "radio" ? "📻" : "🎬").font(.system(size: 22))
+                        .frame(width: 44, height: 44).background(Color(red: 27/255, green: 34/255, blue: 54/255)).cornerRadius(14)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
-                if item.kind == "radio" { Text("📻").font(.system(size: 36)) }
+                if let r = rating {
+                    Text("★ \(r)/10").font(.system(size: 10, weight: .bold)).foregroundColor(.white)
+                        .padding(.horizontal, 6).padding(.vertical, 2).background(Color(red: 52/255, green: 152/255, blue: 219/255)).cornerRadius(6).padding(6)
+                }
+                if item.kind == "live" {
+                    HStack { Spacer(); Button { st.toggleFav(item) } label: { Text(st.isFav(item) ? "★" : "☆").font(.system(size: 16)).foregroundColor(.orange).padding(6) } }
+                }
             }
-            .aspectRatio(0.68, contentMode: .fit).clipped().cornerRadius(10)
-            Text(item.name).font(.system(size: 12)).foregroundColor(.white).lineLimit(2)
+            .aspectRatio(isLive ? 1.1 : 0.72, contentMode: .fit).clipped()
+            Text(item.name).font(.system(size: 12, weight: .bold)).foregroundColor(.white).lineLimit(2).multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity, minHeight: 34).padding(.horizontal, 6).padding(.vertical, 8)
         }
+        .background(Color(red: 19/255, green: 19/255, blue: 24/255)).cornerRadius(12)
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.white.opacity(0.1), lineWidth: 1))
     }
 }

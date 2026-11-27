@@ -21,7 +21,7 @@ struct PlayRoute: Identifiable { let id = UUID(); let queue: [PlayReq]; let inde
 struct RootView: View {
     @EnvironmentObject var st: AppState
     var body: some View {
-        if st.api == nil { LoginView() } else { MainTabs() }
+        if st.api == nil { LoginView() } else { MainTabs().id(st.activeId) }
     }
 }
 
@@ -70,5 +70,6 @@ struct MainTabs: View {
         .accentColor(.accent)
         .fullScreenCover(item: $play) { r in PlayerScreen(queue: r.queue, index: r.index) }
         .task { await st.refreshAccount() }
+        .sheet(isPresented: $st.showAccounts) { AccountsSheet().environmentObject(st) }
     }
 }

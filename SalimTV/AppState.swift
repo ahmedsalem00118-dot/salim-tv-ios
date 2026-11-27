@@ -2,6 +2,8 @@ import Foundation
 import SwiftUI
 import CryptoKit
 
+struct Account: Codable, Identifiable, Equatable { var id: String; var server: String; var user: String; var pass: String }
+
 final class AppState: ObservableObject {
     static let shared = AppState()
     private let d = UserDefaults.standard
@@ -15,6 +17,10 @@ final class AppState: ObservableObject {
     @Published var pinHash: String = ""
     @Published var unlocked = false
     @Published var acct: AccountInfo? = nil
+    @Published var accounts: [Account] = []
+    @Published var activeId = ""
+    @Published var showAccounts = false
+    func k(_ b: String) -> String { (activeId.isEmpty || activeId == "a1") ? b : b + "_" + activeId }
 
     var server: String { d.string(forKey: "server") ?? "" }
     var user: String { d.string(forKey: "user") ?? "" }
@@ -22,8 +28,16 @@ final class AppState: ObservableObject {
 
     init() {
         lang = UserDefaults.standard.string(forKey: "lang") ?? "ar"
-        favs = decode("favs") ?? []
-        resume = decode("resume") ?? []
+        if let data = d.data(forKey: "accounts"), let a = try? JSONDecoder().decode([Account].self, from: data) { accounts = a }
+        if accounts.isEmpty && !server.isEmpty && !user.isEmpty {
+            accounts = [Account(id: "a1", server: server, user: user, pass: pass)]
+            if let data = try? JSONEncoder().encode(accounts) { d.set(data, forKey: "accounts") }
+            d.set("a1", forKey: "activeId")
+        }
+        activeId = d.string(forKey: "activeId") ?? ""
+        if !accounts.isEmpty && !accounts.contains(where: { $0.id == activeId }) { activeId = accounts[0].id; d.set(activeId, forKey: "activeId") }
+        favs = decode(k("favs")) ?? []
+        resume = decode(k("resume")) ?? []
         locked = Set(d.stringArray(forKey: "locked") ?? [])
         order = (d.dictionary(forKey: "order") as? [String: [String]]) ?? [:]
         pinHash = d.string(forKey: "pin") ?? ""
@@ -42,20 +56,45 @@ final class AppState: ObservableObject {
         do {
             let info = try await a.accountInfo()
             await MainActor.run {
-                d.set(a.server, forKey: "server"); d.set(a.user, forKey: "user"); d.set(a.pass, forKey: "pass")
-                api = a; acct = info
+                addAccount(server: a.server, user: a.user, pass: a.pass)
+                acct = info
             }
             return nil
         } catch { return (error as? ApiError).map { if case .bad(let m) = $0 { return m } else { return "Error" } } ?? error.localizedDescription }
     }
-    func logout() { d.removeObject(forKey: "server"); d.removeObject(forKey: "user"); d.removeObject(forKey: "pass"); api = nil; acct = nil }
+    private func saveAccounts() { if let data = try? JSONEncoder().encode(accounts) { d.set(data, forKey: "accounts") } }
+    func activate(_ a: Account) {
+        activeId = a.id; d.set(a.id, forKey: "activeId")
+        d.set(a.server, forKey: "server"); d.set(a.user, forKey: "user"); d.set(a.pass, forKey: "pass")
+        favs = decode(k("favs")) ?? []
+        resume = decode(k("resume")) ?? []
+        acct = nil
+        api = Api(server: a.server, user: a.user, pass: a.pass)
+    }
+    func addAccount(server: String, user: String, pass: String) {
+        if let i = accounts.firstIndex(where: { $0.server == server && $0.user == user }) {
+            accounts[i].pass = pass; saveAccounts(); activate(accounts[i])
+        } else {
+            let a = Account(id: "a" + String(Int(Date().timeIntervalSince1970 * 1000)), server: server, user: user, pass: pass)
+            accounts.append(a); saveAccounts(); activate(a)
+        }
+    }
+    func removeAccount(_ id: String) {
+        let was = id == activeId
+        accounts.removeAll { $0.id == id }; saveAccounts()
+        if was {
+            if let f = accounts.first { activate(f) }
+            else { d.removeObject(forKey: "server"); d.removeObject(forKey: "user"); d.removeObject(forKey: "pass"); d.removeObject(forKey: "activeId"); activeId = ""; favs = []; resume = []; api = nil; acct = nil }
+        }
+    }
+    func logout() { removeAccount(activeId) }
     func refreshAccount() async { if let a = api, let i = try? await a.accountInfo() { await MainActor.run { acct = i } } }
 
     // MARK: favorites
     func isFav(_ i: Item) -> Bool { favs.contains { $0.uid == i.uid } }
     func toggleFav(_ i: Item) {
         if let ix = favs.firstIndex(where: { $0.uid == i.uid }) { favs.remove(at: ix) } else { favs.insert(i, at: 0) }
-        save(favs, "favs")
+        save(favs, k("favs"))
     }
 
     // MARK: continue watching
@@ -65,7 +104,7 @@ final class AppState: ObservableObject {
         let finished = dur > 0 && pos > dur * 0.95
         if !finished && pos > 5 { resume.insert(Resume(req: req, pos: pos, dur: dur), at: 0) }
         if resume.count > 20 { resume.removeLast(resume.count - 20) }
-        save(resume, "resume")
+        save(resume, k("resume"))
     }
 
     // MARK: PIN lock

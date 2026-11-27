@@ -28,13 +28,26 @@ struct HomeView: View {
     @EnvironmentObject var st: AppState
     @Binding var play: PlayRoute?
     let goTab: (Int) -> Void
+    @ObservedObject var liveIx = SectionIndexes.shared.get("live")
+    @ObservedObject var vodIx = SectionIndexes.shared.get("vod")
+    @ObservedObject var serIx = SectionIndexes.shared.get("series")
     var body: some View {
         ZStack {
             Color.bg.ignoresSafeArea()
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     HStack { NeonLogo(size: 28); Spacer() }
-                    if let a = st.acct { SubscriptionCard(a: a) }
+                    .onAppear { if let api = st.api { liveIx.start(api: api); vodIx.start(api: api); serIx.start(api: api) } }
+                    HStack(alignment: .center, spacing: 12) {
+                        if let a = st.acct { SubscriptionCard(a: a) }
+                        Button { st.showAccounts = true } label: {
+                            VStack(spacing: 3) {
+                                Text("+").font(.system(size: 24)).foregroundColor(.white).frame(width: 48, height: 48).background(Color(red: 20/255, green: 20/255, blue: 24/255)).clipShape(Circle())
+                                    .overlay(Circle().stroke(Color.white.opacity(0.2), lineWidth: 1))
+                                Text(tr("حسابات", "ADD")).font(.system(size: 10, weight: .bold)).foregroundColor(.gray)
+                            }
+                        }.buttonStyle(.plain)
+                    }
                     let tiles: [(String, String, String, Color, Int, String)] = [
                         ("📺", tr("مباشر", "Live TV"), "live", Color(red: 29/255, green: 111/255, blue: 224/255), 1, "sec:live"),
                         ("🎬", tr("أفلام", "Movies"), "vod", Color(red: 217/255, green: 142/255, blue: 11/255), 2, "sec:vod"),
@@ -43,10 +56,19 @@ struct HomeView: View {
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
                         ForEach(tiles.filter { !st.hidden($0.5) }, id: \.2) { t in
                             Button { goTab(t.4) } label: {
-                                VStack(spacing: 6) { Text(t.0).font(.system(size: 34)); Text(t.1).font(.headline).foregroundColor(.white) }
-                                    .frame(maxWidth: .infinity).padding(.vertical, 22)
-                                    .background(t.3.opacity(0.35)).cornerRadius(18)
-                                    .overlay(RoundedRectangle(cornerRadius: 18).stroke(t.3, lineWidth: 1.5))
+                                let n: Int = t.2 == "live" ? liveIx.items.count : t.2 == "vod" ? vodIx.items.count : t.2 == "series" ? serIx.items.count : 0
+                                VStack(alignment: .leading, spacing: 8) {
+                                    HStack {
+                                        Text(t.0).font(.system(size: 22)).frame(width: 44, height: 44).background(Color.white.opacity(0.2)).cornerRadius(12)
+                                        Spacer()
+                                        if t.2 == "radio" { Text("35 Stations").font(.system(size: 11, weight: .bold, design: .monospaced)).foregroundColor(.accent).padding(.horizontal, 9).padding(.vertical, 5).background(Color.black.opacity(0.6)).clipShape(Capsule()) }
+                                        else if n > 0 { Text(fmtNum(n)).font(.system(size: 11, weight: .bold, design: .monospaced)).foregroundColor(.accent).padding(.horizontal, 9).padding(.vertical, 5).background(Color.black.opacity(0.6)).clipShape(Capsule()) }
+                                    }
+                                    Text(t.1).font(.system(size: 22, weight: .heavy)).foregroundColor(.white).lineLimit(1).minimumScaleFactor(0.7)
+                                }
+                                    .frame(maxWidth: .infinity, alignment: .leading).padding(14)
+                                    .background(LinearGradient(colors: [t.3.opacity(0.35), t.3.opacity(0.9)], startPoint: .topLeading, endPoint: .bottomTrailing)).cornerRadius(20)
+                                    .overlay(RoundedRectangle(cornerRadius: 20).stroke(t.3, lineWidth: 1.5))
                             }.buttonStyle(.plain)
                         }
                     }
