@@ -15,11 +15,13 @@ jobs:
       - name: Generate project
         run: xcodegen generate
       - name: Build (unsigned)
+        shell: bash
         run: |
+          set -o pipefail
           xcodebuild -project SalimTV.xcodeproj -scheme SalimTV -configuration Release \
             -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-            clean build | tail -60
+            clean build 2>&1 | grep -E 'error:|BUILD|\*\*' | head -80
       - name: Package IPA
         run: |
           mkdir -p Payload

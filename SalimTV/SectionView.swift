@@ -59,7 +59,7 @@ final class SectionIndex: ObservableObject {
         for (i, n) in norm.enumerated() where words.allSatisfy({ n.contains($0) }) { all.append(items[i]) }
         if !all.isEmpty { return arabicFirst(all) }
         let w2 = words.filter { $0.count > 1 }
-        let scored = norm.enumerated().map { ($0.offset, w2.filter { w in $0.element.contains(w) }.count) }.filter { $0.1 > 0 }.sorted { $0.1 > $1.1 }
+        let scored: [(Int, Int)] = norm.enumerated().map { (e: (offset: Int, element: String)) -> (Int, Int) in (e.offset, w2.filter { w in e.element.contains(w) }.count) }.filter { $0.1 > 0 }.sorted { $0.1 > $1.1 }
         return scored.map { items[$0.0] }
     }
 }
