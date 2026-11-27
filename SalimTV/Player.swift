@@ -84,6 +84,8 @@ struct AVPlayerControllerView: UIViewControllerRepresentable {
         let vc = AVPlayerViewController()
         vc.player = player
         vc.allowsPictureInPicturePlayback = true
+        if #available(iOS 14.2, *) { vc.canStartPictureInPictureAutomaticallyFromInline = true }
+        vc.entersFullScreenWhenPlaybackBegins = false
         return vc
     }
     func updateUIViewController(_ vc: AVPlayerViewController, context: Context) {}
