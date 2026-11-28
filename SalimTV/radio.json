@@ -48,6 +48,14 @@
   "url": "https://qurango.net/radio/mohammed_siddiq_alminshawi"
  },
  {
+  "id": "qari_minshawi_mujawwad",
+  "ar": "إذاعة الشيخ محمد صديق المنشاوي (مجوّد)",
+  "en": "Sheikh Mohamed Siddiq El-Minshawi (Mujawwad)",
+  "country": "egypt",
+  "cat": "quran",
+  "url": "https://qurango.net/radio/mohammed_siddiq_alminshawi_mojawwad"
+ },
+ {
   "id": "qari_husary",
   "ar": "إذاعة الشيخ محمود خليل الحصري",
   "en": "Sheikh Mahmoud Khalil Al-Husary",

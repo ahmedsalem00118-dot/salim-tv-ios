@@ -36,24 +36,16 @@ struct HomeView: View {
             Color.bg.ignoresSafeArea()
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    HStack { NeonLogo(size: 28); Spacer() }
+                    WebHeader()
                     .onAppear { if let api = st.api { liveIx.start(api: api); vodIx.start(api: api); serIx.start(api: api) } }
-                    HStack(alignment: .center, spacing: 12) {
-                        if let a = st.acct { SubscriptionCard(a: a) }
-                        Button { st.showAccounts = true } label: {
-                            VStack(spacing: 3) {
-                                Text("+").font(.system(size: 24)).foregroundColor(.white).frame(width: 48, height: 48).background(Color(red: 20/255, green: 20/255, blue: 24/255)).clipShape(Circle())
-                                    .overlay(Circle().stroke(Color.white.opacity(0.2), lineWidth: 1))
-                                Text(tr("حسابات", "ADD")).font(.system(size: 10, weight: .bold)).foregroundColor(.gray)
-                            }
-                        }.buttonStyle(.plain)
-                    }
+                    RadioMiniCard(play: $play) { goTab(4) }
+                    PrayerCard()
                     let tiles: [(String, String, String, Color, Int, String)] = [
                         ("📺", tr("مباشر", "Live TV"), "live", Color(red: 29/255, green: 111/255, blue: 224/255), 1, "sec:live"),
                         ("🎬", tr("أفلام", "Movies"), "vod", Color(red: 217/255, green: 142/255, blue: 11/255), 2, "sec:vod"),
                         ("🗂", tr("مسلسلات", "Series"), "series", Color(red: 139/255, green: 63/255, blue: 224/255), 3, "sec:series"),
                         ("📻", tr("راديو", "Radio & Quran"), "radio", Color(red: 192/255, green: 57/255, blue: 43/255), 4, "sec:radio")]
-                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
+                    LazyVGrid(columns: UIDevice.current.userInterfaceIdiom == .pad ? [GridItem(.flexible()), GridItem(.flexible())] : [GridItem(.flexible())], spacing: 12) {
                         ForEach(tiles.filter { !st.hidden($0.5) }, id: \.2) { t in
                             Button { goTab(t.4) } label: {
                                 let n: Int = t.2 == "live" ? liveIx.items.count : t.2 == "vod" ? vodIx.items.count : t.2 == "series" ? serIx.items.count : 0
@@ -61,7 +53,7 @@ struct HomeView: View {
                                     HStack {
                                         Text(t.0).font(.system(size: 22)).frame(width: 44, height: 44).background(Color.white.opacity(0.2)).cornerRadius(12)
                                         Spacer()
-                                        if t.2 == "radio" { Text("35 Stations").font(.system(size: 11, weight: .bold, design: .monospaced)).foregroundColor(.accent).padding(.horizontal, 9).padding(.vertical, 5).background(Color.black.opacity(0.6)).clipShape(Capsule()) }
+                                        if t.2 == "radio" { Text("\(loadStations().count) Stations").font(.system(size: 11, weight: .bold, design: .monospaced)).foregroundColor(.accent).padding(.horizontal, 9).padding(.vertical, 5).background(Color.black.opacity(0.6)).clipShape(Capsule()) }
                                         else if n > 0 { Text(fmtNum(n)).font(.system(size: 11, weight: .bold, design: .monospaced)).foregroundColor(.accent).padding(.horizontal, 9).padding(.vertical, 5).background(Color.black.opacity(0.6)).clipShape(Capsule()) }
                                     }
                                     Text(t.1).font(.system(size: 22, weight: .heavy)).foregroundColor(.white).lineLimit(1).minimumScaleFactor(0.7)
@@ -71,6 +63,16 @@ struct HomeView: View {
                                     .overlay(RoundedRectangle(cornerRadius: 20).stroke(t.3, lineWidth: 1.5))
                             }.buttonStyle(.plain)
                         }
+                    }
+                    HStack(alignment: .center, spacing: 12) {
+                        if let a = st.acct { SubscriptionCard(a: a) }
+                        Button { st.showAccounts = true } label: {
+                            VStack(spacing: 3) {
+                                Text("+").font(.system(size: 24)).foregroundColor(.white).frame(width: 48, height: 48).background(Color(red: 20/255, green: 20/255, blue: 24/255)).clipShape(Circle())
+                                    .overlay(Circle().stroke(Color.white.opacity(0.2), lineWidth: 1))
+                                Text(tr("حسابات", "ADD")).font(.system(size: 10, weight: .bold)).foregroundColor(.gray)
+                            }
+                        }.buttonStyle(.plain)
                     }
                     let favs = st.favs.filter { !st.itemHidden($0) }
                     if !favs.isEmpty {
