@@ -121,6 +121,7 @@ struct PlayerScreen: View {
                     Text("✕").font(.system(size: 18, weight: .bold)).foregroundColor(.white).padding(10).background(Color.black.opacity(0.6)).clipShape(Circle())
                 }
                 Spacer()
+                navBtn("⟳ " + tr("تدوير", "Rotate")) { rotateScreen() }
                 if queue.count > 1 {
                     if index > 0 { navBtn(isEp ? tr("⏮ السابقة", "⏮ Prev") : "⏮") { go(index - 1) } }
                     if index < queue.count - 1 { navBtn(isEp ? tr("التالية ⏭", "Next ⏭") : "⏭") { go(index + 1) } }
@@ -137,5 +138,16 @@ struct PlayerScreen: View {
 
     func navBtn(_ t: String, _ a: @escaping () -> Void) -> some View {
         Button(action: a) { Text(t).font(.system(size: 15, weight: .semibold)).foregroundColor(.white).padding(.horizontal, 12).padding(.vertical, 8).background(Color.black.opacity(0.6)).cornerRadius(18) }
+    }
+}
+
+func rotateScreen() {
+    let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+    let land = scene?.interfaceOrientation.isLandscape ?? false
+    if #available(iOS 16.0, *) {
+        scene?.requestGeometryUpdate(.iOS(interfaceOrientations: land ? .portrait : .landscape)) { _ in }
+    } else {
+        UIDevice.current.setValue((land ? UIInterfaceOrientation.portrait : UIInterfaceOrientation.landscapeRight).rawValue, forKey: "orientation")
+        UIViewController.attemptRotationToDeviceOrientation()
     }
 }
