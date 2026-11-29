@@ -135,14 +135,33 @@ final class PlayerModel: ObservableObject {
     }
 }
 
+final class VCHolder { weak var vc: AVPlayerViewController? }
+
+func avGravity(_ mode: Int) -> AVLayerVideoGravity {
+    switch mode { case 1: return .resize; case 2: return .resizeAspectFill; default: return .resizeAspect }
+}
+
 struct AVPlayerControllerView: UIViewControllerRepresentable {
     let player: AVPlayer
+    let holder: VCHolder
+    var onTap: () -> Void
+    func makeCoordinator() -> Coordinator { Coordinator(onTap: onTap) }
+    final class Coordinator: NSObject {
+        let onTap: () -> Void
+        init(onTap: @escaping () -> Void) { self.onTap = onTap }
+        @objc func tapped(_ g: UITapGestureRecognizer) { if g.state == .ended { onTap() } }
+    }
     func makeUIViewController(context: Context) -> AVPlayerViewController {
         let vc = AVPlayerViewController()
         vc.player = player
+        vc.videoGravity = avGravity(UserDefaults.standard.integer(forKey: "resize"))
         vc.allowsPictureInPicturePlayback = true
         if #available(iOS 14.2, *) { vc.canStartPictureInPictureAutomaticallyFromInline = true }
         vc.entersFullScreenWhenPlaybackBegins = false
+        let g = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.tapped(_:)))
+        g.cancelsTouchesInView = false
+        vc.view.addGestureRecognizer(g)
+        holder.vc = vc
         return vc
     }
     func updateUIViewController(_ vc: AVPlayerViewController, context: Context) {}
@@ -153,6 +172,30 @@ struct PlayerScreen: View {
     @State var index: Int
     @Environment(\.presentationMode) var pm
     @StateObject private var model = PlayerModel()
+    @State private var holder = VCHolder()
+    @State private var controls = true
+    @State private var hideTask: Task<Void, Never>? = nil
+    @State private var aspect = UserDefaults.standard.integer(forKey: "resize")
+
+    // Show the bars and hide them again after 5 seconds without a touch.
+    func poke() {
+        controls = true
+        hideTask?.cancel()
+        hideTask = Task {
+            try? await Task.sleep(nanoseconds: 5_000_000_000)
+            if !Task.isCancelled { await MainActor.run { controls = false } }
+        }
+    }
+    func cycleAspect() {
+        aspect = (aspect + 1) % 3
+        UserDefaults.standard.set(aspect, forKey: "resize")
+        holder.vc?.videoGravity = avGravity(aspect)
+        model.vlc.setAspect(aspect)
+        poke()
+    }
+    var aspectLabel: String {
+        switch aspect { case 1: return tr("ملء", "Fill"); case 2: return tr("تكبير", "Zoom"); default: return tr("احتواء", "Fit") }
+    }
 
     var req: PlayReq { queue[index] }
     var isEp: Bool { req.key.hasPrefix("ep:") }
@@ -162,7 +205,11 @@ struct PlayerScreen: View {
     var body: some View {
         ZStack(alignment: .top) {
             Color.black.ignoresSafeArea()
-            if model.useVLC { VLCSurface(model: model.vlc).ignoresSafeArea(); VLCControls(m: model.vlc) } else { AVPlayerControllerView(player: model.player).ignoresSafeArea() }
+            if model.useVLC {
+                VLCSurface(model: model.vlc).ignoresSafeArea()
+                Color.clear.contentShape(Rectangle()).onTapGesture { poke() }
+                VLCControls(m: model.vlc, show: controls, poke: poke)
+            } else { AVPlayerControllerView(player: model.player, holder: holder, onTap: poke).ignoresSafeArea() }
             if req.audio {
                 VStack(spacing: 12) { Text("📻").font(.system(size: 72)); Text(req.title).foregroundColor(.white).font(.title3) }
                     .frame(maxWidth: .infinity, maxHeight: .infinity).allowsHitTesting(false)
@@ -185,14 +232,18 @@ struct PlayerScreen: View {
                     Text("✕").font(.system(size: 18, weight: .bold)).foregroundColor(.white).padding(10).background(Color.black.opacity(0.6)).clipShape(Circle())
                 }
                 Spacer()
-                navBtn("⟳ " + tr("تدوير", "Rotate")) { rotateScreen() }
+                navBtn("⤢ " + aspectLabel) { cycleAspect() }
+                navBtn("⟳ " + tr("تدوير", "Rotate")) { rotateScreen(); poke() }
                 if queue.count > 1 {
                     if index > 0 { navBtn(isEp ? tr("⏮ السابقة", "⏮ Prev") : "⏮") { go(index - 1) } }
                     if index < queue.count - 1 { navBtn(isEp ? tr("التالية ⏭", "Next ⏭") : "⏭") { go(index + 1) } }
                 }
             }.padding(.horizontal, 12).padding(.top, 8)
+            .opacity(controls ? 1 : 0).allowsHitTesting(controls)
+            .animation(.easeInOut(duration: 0.15), value: controls)
         }
         .onAppear {
+            poke()
             model.onEnd = { if index < queue.count - 1 { go(index + 1) } }
             model.load(req)
         }
