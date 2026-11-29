@@ -1,7 +1,7 @@
 name: Build IPA
 on:
   push:
-    branches: [main, v1.4-broadcastpro, v1.5-aspect-autohide, sec-b-ios]
+    branches: [main, v1.4-broadcastpro, v1.5-aspect-autohide, sec-b-ios, v1.7-prayer-ip]
   workflow_dispatch:
 permissions:
   contents: write
@@ -41,7 +41,7 @@ jobs:
         if: github.ref != 'refs/heads/main'
         uses: actions/upload-artifact@v4
         with:
-          name: SalimTV-ios-v14-test
+          name: SalimTV-ios-v17-test
           path: SalimTV.ipa
       - name: Publish release
         if: github.ref == 'refs/heads/main'
@@ -49,4 +49,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest SalimTV.ipa --title "Salim TV iOS (latest)" --notes "Build ${GITHUB_SHA::7}"
+          gh release create latest SalimTV.ipa --title "Salim TV iOS (latest) 1.7" --notes "1.7: prayer times follow the device internet location automatically (geojs.io IP lookup, ipapi.co fallback, cached; falls back to last known city then Riyadh). No location permission, no layout change. Radio and playback untouched. Build ${GITHUB_SHA::7}"

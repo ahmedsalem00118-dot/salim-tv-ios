@@ -9,6 +9,82 @@ enum WebFmt {
         df.dateFormat = pattern
         return df.string(from: d)
     }
+    static func fIn(_ tz: TimeZone, _ pattern: String, _ d: Date, ar: Bool) -> String {
+        let df = DateFormatter()
+        df.timeZone = tz
+        df.locale = Locale(identifier: ar ? "ar_SA@numbers=latn" : "en_US_POSIX")
+        df.dateFormat = pattern
+        return df.string(from: d)
+    }
+}
+
+/// Approximate location from the internet connection (geojs.io, ipapi.co fallback; one request per day at most, cached).
+/// No location permission needed. Falls back to the last known location, then Riyadh.
+enum Loc {
+    struct L { let lat: Double; let lon: Double; let tz: String; let city: String; let method: Int }
+
+    /// Aladhan calculation method per country.
+    static func methodFor(_ cc: String) -> Int {
+        switch cc.uppercased() {
+        case "SA", "BH": return 4
+        case "KW": return 9
+        case "QA": return 10
+        case "AE": return 16
+        case "EG": return 5
+        case "US", "CA": return 2
+        case "TR": return 13
+        case "TN": return 18
+        case "DZ": return 19
+        case "MA": return 21
+        case "SG": return 11
+        case "MY": return 17
+        case "ID": return 20
+        case "RU": return 14
+        case "FR": return 12
+        default: return 3
+        }
+    }
+
+    static func fetchJson(_ url: String) async -> [String: Any]? {
+        guard let u = URL(string: url) else { return nil }
+        var req = URLRequest(url: u)
+        req.setValue("SalimTV/1.7", forHTTPHeaderField: "User-Agent")
+        guard let (data, _) = try? await URLSession.shared.data(for: req),
+              let j = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
+        return j
+    }
+
+    static func geojs() async -> [String]? {
+        guard let j = await fetchJson("https://get.geojs.io/v1/ip/geo.json"),
+              let lat = j["latitude"] as? String, let lon = j["longitude"] as? String,
+              Double(lat) != nil, Double(lon) != nil else { return nil }
+        let city = (j["city"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? (j["country"] as? String) ?? ""
+        return [lat, lon, (j["timezone"] as? String) ?? "", city, (j["country_code"] as? String) ?? ""]
+    }
+
+    static func ipapi() async -> [String]? {
+        guard let j = await fetchJson("https://ipapi.co/json/"),
+              let lat = j["latitude"] as? Double, let lon = j["longitude"] as? Double else { return nil }
+        let city = (j["city"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? (j["country_name"] as? String) ?? ""
+        return [String(lat), String(lon), (j["timezone"] as? String) ?? "", city, (j["country_code"] as? String) ?? ""]
+    }
+
+    static func get() async -> L {
+        let d = UserDefaults.standard
+        if Date().timeIntervalSince1970 - d.double(forKey: "loc_ts") > 86400 {
+            if let f = await geojs() ?? await ipapi() {
+                d.set(f[0], forKey: "loc_lat"); d.set(f[1], forKey: "loc_lon")
+                d.set(f[2], forKey: "loc_tz"); d.set(f[3], forKey: "loc_city")
+                d.set(methodFor(f[4]), forKey: "loc_method"); d.set(Date().timeIntervalSince1970, forKey: "loc_ts")
+            }
+        }
+        if let la = d.string(forKey: "loc_lat").flatMap(Double.init), let lo = d.string(forKey: "loc_lon").flatMap(Double.init) {
+            let tzs = d.string(forKey: "loc_tz") ?? ""
+            return L(lat: la, lon: lo, tz: tzs.isEmpty ? "Asia/Riyadh" : tzs, city: d.string(forKey: "loc_city") ?? "",
+                     method: d.object(forKey: "loc_method") == nil ? 4 : d.integer(forKey: "loc_method"))
+        }
+        return L(lat: 24.7136, lon: 46.6753, tz: "Asia/Riyadh", city: "", method: 4)
+    }
 }
 
 /// Riyadh weather from Open-Meteo, cached 30 minutes.
@@ -39,7 +115,7 @@ enum Weather {
     }
 }
 
-/// Prayer times (Umm al-Qura, Riyadh) from Aladhan: one request per day, cached.
+/// Prayer times from Aladhan for the viewer's internet location: one request per day, cached.
 enum Prayer {
     static let order = ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"]
     static func name(_ k: String) -> String {
@@ -51,34 +127,47 @@ enum Prayer {
         default: return tr("العشاء", "Isha")
         }
     }
-    static func posix(_ p: String) -> DateFormatter {
-        let f = DateFormatter(); f.timeZone = WebFmt.riyadh; f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = p; return f
+    static func posix(_ p: String, _ tz: TimeZone) -> DateFormatter {
+        let f = DateFormatter(); f.timeZone = tz; f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = p; return f
     }
-    static func dayStr(_ off: Int) -> String { posix("dd-MM-yyyy").string(from: Date().addingTimeInterval(Double(off) * 86400)) }
+    static func dayStr(_ tz: TimeZone, _ off: Int) -> String { posix("dd-MM-yyyy", tz).string(from: Date().addingTimeInterval(Double(off) * 86400)) }
+    static func key(_ l: Loc.L, _ day: String) -> String { String(format: "pt_%.3f,%.3f_%@", l.lat, l.lon, day) }
 
-    static func times(_ day: String) async -> [String: String]? {
+    static func times(_ l: Loc.L, _ day: String) async -> [String: String]? {
         let d = UserDefaults.standard
-        if let s = d.string(forKey: "pt_" + day), let o = try? JSONSerialization.jsonObject(with: Data(s.utf8)) as? [String: String] { return o }
-        guard let url = URL(string: "https://api.aladhan.com/v1/timings/\(day)?latitude=24.7136&longitude=46.6753&method=4"),
+        if let s = d.string(forKey: key(l, day)), let o = try? JSONSerialization.jsonObject(with: Data(s.utf8)) as? [String: String] { return o }
+        guard let url = URL(string: "https://api.aladhan.com/v1/timings/\(day)?latitude=\(l.lat)&longitude=\(l.lon)&method=\(l.method)"),
               let (data, _) = try? await URLSession.shared.data(from: url),
               let j = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let dd = j["data"] as? [String: Any], let t = dd["timings"] as? [String: Any] else { return nil }
         var o: [String: String] = [:]
         for k in order { if let v = t[k] as? String { o[k] = String(v.prefix(5)) } }
-        guard o.count == 5, let js = try? JSONSerialization.data(withJSONObject: o), let s = String(data: js, encoding: .utf8) else { return nil }
+        guard order.allSatisfy({ o[$0] != nil }) else { return nil }
+        let tz = ((dd["meta"] as? [String: Any])?["timezone"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? l.tz
+        o["_tz"] = tz
+        guard let js = try? JSONSerialization.data(withJSONObject: o), let s = String(data: js, encoding: .utf8) else { return nil }
         for k in d.dictionaryRepresentation().keys where k.hasPrefix("pt_") { d.removeObject(forKey: k) }
-        d.set(s, forKey: "pt_" + day)
+        d.set(s, forKey: key(l, day))
         return o
     }
 
-    static func next() async -> (String, Date)? {
+    struct Next { let key: String; let at: Date; let tz: TimeZone; let city: String }
+
+    /// Next prayer, or nil when offline with nothing cached.
+    static func next() async -> Next? {
+        let l = await Loc.get()
+        let ltz = TimeZone(identifier: l.tz) ?? WebFmt.riyadh
         let now = Date()
-        let d0 = dayStr(0)
-        if let today = await times(d0) {
-            for k in order { if let hm = today[k], let t = posix("dd-MM-yyyy HH:mm").date(from: d0 + " " + hm), t > now { return (k, t) } }
+        let d0 = dayStr(ltz, 0)
+        if let today = await times(l, d0) {
+            let tz = TimeZone(identifier: today["_tz"] ?? l.tz) ?? ltz
+            for k in order { if let hm = today[k], let t = posix("dd-MM-yyyy HH:mm", tz).date(from: d0 + " " + hm), t > now { return Next(key: k, at: t, tz: tz, city: l.city) } }
         }
-        let d1 = dayStr(1)
-        if let tom = await times(d1), let hm = tom["Fajr"], let t = posix("dd-MM-yyyy HH:mm").date(from: d1 + " " + hm) { return ("Fajr", t) }
+        let d1 = dayStr(ltz, 1)
+        if let tom = await times(l, d1), let hm = tom["Fajr"] {
+            let tz = TimeZone(identifier: tom["_tz"] ?? l.tz) ?? ltz
+            if let t = posix("dd-MM-yyyy HH:mm", tz).date(from: d1 + " " + hm) { return Next(key: "Fajr", at: t, tz: tz, city: l.city) }
+        }
         return nil
     }
 }
@@ -136,24 +225,24 @@ struct WebHeader: View {
 
 struct PrayerCard: View {
     @EnvironmentObject var st: AppState
-    @State var next: (String, Date)? = nil
+    @State var next: Prayer.Next? = nil
     var body: some View {
         HStack(spacing: 12) {
             Text("🕌").font(.system(size: 22)).frame(width: 44, height: 44).background(Color.accent.opacity(0.2)).cornerRadius(14)
             VStack(alignment: .leading, spacing: 2) {
                 Text(tr("الصلاة القادمة", "Next prayer")).font(.system(size: 11)).foregroundColor(.gray)
-                Text(next.map { Prayer.name($0.0) } ?? "…").font(.system(size: 20, weight: .heavy)).foregroundColor(.white)
-                Text(next.map { WebFmt.f("h:mm a", $0.1, ar: st.lang == "ar") } ?? "").font(.system(size: 11)).foregroundColor(.gray)
+                Text(next.map { Prayer.name($0.key) } ?? "…").font(.system(size: 20, weight: .heavy)).foregroundColor(.white)
+                Text(next.map { WebFmt.fIn($0.tz, "h:mm a", $0.at, ar: st.lang == "ar") } ?? "").font(.system(size: 11)).foregroundColor(.gray)
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
                 Text(tr("المتبقي", "Remaining")).font(.system(size: 11)).foregroundColor(.gray)
                 TimelineView(.periodic(from: Date(), by: 1)) { ctx in
-                    let left = next.map { max(0, Int($0.1.timeIntervalSince(ctx.date))) }
+                    let left = next.map { max(0, Int($0.at.timeIntervalSince(ctx.date))) }
                     Text(left.map { String(format: "%02d:%02d:%02d", $0 / 3600, ($0 % 3600) / 60, $0 % 60) } ?? "--:--:--")
                         .font(.system(size: 22, weight: .bold, design: .monospaced)).foregroundColor(.white)
                 }
-                Text(tr("الرياض", "Riyadh")).font(.system(size: 10)).foregroundColor(.accent)
+                Text(next.map { $0.city.isEmpty ? tr("الرياض", "Riyadh") : $0.city } ?? tr("الرياض", "Riyadh")).font(.system(size: 10)).foregroundColor(.accent)
             }
         }
         .padding(14).background(Color.card).cornerRadius(20)
@@ -162,7 +251,7 @@ struct PrayerCard: View {
             while !Task.isCancelled {
                 let n = await Prayer.next()
                 next = n
-                let wait = n.map { min(max($0.1.timeIntervalSinceNow, 1), 3600) + 1 } ?? 60
+                let wait = n.map { min(max($0.at.timeIntervalSinceNow, 1), 3600) + 1 } ?? 60
                 try? await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000))
             }
         }
