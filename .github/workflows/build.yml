@@ -1,7 +1,7 @@
 name: Build IPA
 on:
   push:
-    branches: [main, v1.4-broadcastpro]
+    branches: [main, v1.4-broadcastpro, v1.5-aspect-autohide]
   workflow_dispatch:
 permissions:
   contents: write
