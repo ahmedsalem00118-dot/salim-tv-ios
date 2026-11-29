@@ -7,6 +7,11 @@ final class PlayerModel: ObservableObject {
     let player = AVPlayer()
     @Published var failed = false
     @Published var useVLC = false
+    @Published var reconnectMsg: String? = nil
+    private var reconnectCount = 0
+    private var reconnectTask: Task<Void, Never>? = nil
+    private var stableTask: Task<Void, Never>? = nil
+    private var tcObs: NSKeyValueObservation?
     let vlc = VLCModel()
     private var attempts: [(vlc: Bool, url: String, wait: Double)] = []
     private var attemptIx = 0
@@ -19,13 +24,16 @@ final class PlayerModel: ObservableObject {
     init() {
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
         try? AVAudioSession.sharedInstance().setActive(true)
-        vlc.onEnd = { [weak self] in guard let self = self, let r = self.current else { return }; AppState.shared.saveProgress(r, pos: 0, dur: 0); self.onEnd?() }
-        vlc.onFail = { [weak self] in self?.failed = true }
+        vlc.onEnd = { [weak self] in guard let self = self, let r = self.current else { return }; if r.live { self.scheduleReconnect() } else { AppState.shared.saveProgress(r, pos: 0, dur: 0); self.onEnd?() } }
+        vlc.onFail = { [weak self] in guard let self = self else { return }; if self.current?.live == true { self.scheduleReconnect() } else { self.failed = true } }
+        vlc.onPlaying = { [weak self] in self?.notePlaying() }
+        tcObs = player.observe(\.timeControlStatus, options: [.new]) { [weak self] p, _ in
+            DispatchQueue.main.async { if p.timeControlStatus == .playing { self?.notePlaying() } }
+        }
         timeObs = player.addPeriodicTimeObserver(forInterval: CMTime(seconds: 10, preferredTimescale: 1), queue: .main) { [weak self] _ in self?.saveNow() }
         NotificationCenter.default.addObserver(forName: .AVPlayerItemDidPlayToEndTime, object: nil, queue: .main) { [weak self] _ in
             guard let self = self, let r = self.current else { return }
-            AppState.shared.saveProgress(r, pos: 0, dur: 0)
-            self.onEnd?()
+            if r.live { self.scheduleReconnect() } else { AppState.shared.saveProgress(r, pos: 0, dur: 0); self.onEnd?() }
         }
     }
     func saveNow() {
@@ -36,6 +44,11 @@ final class PlayerModel: ObservableObject {
         AppState.shared.saveProgress(r, pos: player.currentTime().seconds, dur: d.isFinite ? d : 0)
     }
     func load(_ req: PlayReq) {
+        reconnectTask?.cancel(); stableTask?.cancel()
+        reconnectCount = 0; reconnectMsg = nil
+        begin(req)
+    }
+    private func begin(_ req: PlayReq) {
         saveNow()
         player.pause(); player.replaceCurrentItem(with: nil); vlc.stop()
         current = req; failed = false; useVLC = false
@@ -52,7 +65,10 @@ final class PlayerModel: ObservableObject {
         tryNext()
     }
     private func tryNext() {
-        guard attemptIx < attempts.count, let req = current else { failed = true; return }
+        guard attemptIx < attempts.count, let req = current else {
+            if current?.live == true { scheduleReconnect() } else { failed = true }
+            return
+        }
         let at = attempts[attemptIx]; attemptIx += 1
         let g = gen
         if at.vlc {
@@ -75,7 +91,48 @@ final class PlayerModel: ObservableObject {
             if item.status != .readyToPlay { self.player.pause(); self.tryNext() }
         }
     }
-    func stop() { saveNow(); gen += 1; player.pause(); player.replaceCurrentItem(with: nil); vlc.stop() }
+    func stop() { reconnectTask?.cancel(); stableTask?.cancel(); reconnectMsg = nil; reconnectCount = 0; saveNow(); gen += 1; player.pause(); player.replaceCurrentItem(with: nil); vlc.stop() }
+
+    // Live auto-reconnect: when a live stream ends or fails by itself, restart the same
+    // channel automatically, up to 3 tries, with a reconnecting message. Live only.
+    func scheduleReconnect() {
+        guard let r = current, r.live else { return }
+        reconnectTask?.cancel()
+        if reconnectCount >= 3 {
+            reconnectMsg = tr("تعذر إعادة الاتصال تلقائياً، اضغط على القناة مرة أخرى", "Could not reconnect, tap the channel again")
+            reconnectTask = Task { [weak self] in
+                try? await Task.sleep(nanoseconds: 7_000_000_000)
+                guard !Task.isCancelled else { return }
+                await MainActor.run { self?.reconnectMsg = nil; self?.failed = true }
+            }
+            return
+        }
+        reconnectCount += 1
+        let n = reconnectCount
+        reconnectMsg = tr("جاري إعادة الاتصال", "Reconnecting") + "... (\(n)/3)"
+        reconnectTask = Task { [weak self] in
+            let delays: [UInt64] = [1, 3, 6]
+            try? await Task.sleep(nanoseconds: delays[min(n - 1, 2)] * 1_000_000_000)
+            guard !Task.isCancelled, let self = self else { return }
+            await MainActor.run { self.begin(r) }
+            try? await Task.sleep(nanoseconds: 25_000_000_000)
+            guard !Task.isCancelled else { return }
+            let playing = await MainActor.run { self.useVLC ? self.vlc.playing : (self.player.timeControlStatus == .playing) }
+            if !playing { await MainActor.run { self.scheduleReconnect() } }
+        }
+    }
+
+    // Playback resumed: clear the message, and reset the try counter after 30s of stable play.
+    func notePlaying() {
+        guard current?.live == true else { return }
+        if reconnectMsg != nil { reconnectMsg = nil }
+        stableTask?.cancel()
+        stableTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 30_000_000_000)
+            guard !Task.isCancelled else { return }
+            await MainActor.run { self?.reconnectCount = 0 }
+        }
+    }
 }
 
 struct AVPlayerControllerView: UIViewControllerRepresentable {
@@ -109,6 +166,13 @@ struct PlayerScreen: View {
             if req.audio {
                 VStack(spacing: 12) { Text("📻").font(.system(size: 72)); Text(req.title).foregroundColor(.white).font(.title3) }
                     .frame(maxWidth: .infinity, maxHeight: .infinity).allowsHitTesting(false)
+            }
+            if let m = model.reconnectMsg {
+                Text(m).foregroundColor(.white).font(.system(size: 16, weight: .semibold))
+                    .padding(.horizontal, 14).padding(.vertical, 8)
+                    .background(Color.black.opacity(0.7)).cornerRadius(10)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                    .padding(.top, 60).allowsHitTesting(false)
             }
             if model.failed {
                 VStack(spacing: 10) {

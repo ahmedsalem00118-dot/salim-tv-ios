@@ -156,7 +156,7 @@ struct PrayerCard: View {
                 Text(tr("الرياض", "Riyadh")).font(.system(size: 10)).foregroundColor(.accent)
             }
         }
-        .padding(14).background(Color(red: 20/255, green: 23/255, blue: 42/255)).cornerRadius(20)
+        .padding(14).background(Color.card).cornerRadius(20)
         .overlay(RoundedRectangle(cornerRadius: 20).stroke(Color.white.opacity(0.2), lineWidth: 1))
         .task {
             while !Task.isCancelled {
@@ -196,7 +196,7 @@ struct RadioMiniCard: View {
             }.buttonStyle(.plain)
             Button { if !list.isEmpty { idx = (idx + 1) % list.count } } label: { Text("⏭").font(.system(size: 18)).padding(6) }.buttonStyle(.plain)
         }
-        .padding(12).background(Color(red: 20/255, green: 23/255, blue: 42/255)).cornerRadius(20)
+        .padding(12).background(Color.card).cornerRadius(20)
         .overlay(RoundedRectangle(cornerRadius: 20).stroke(Color.white.opacity(0.2), lineWidth: 1))
         .onAppear {
             if list.isEmpty { let all = loadStations(); let q = all.filter { $0.cat == "quran" }; list = q.isEmpty ? all : q }

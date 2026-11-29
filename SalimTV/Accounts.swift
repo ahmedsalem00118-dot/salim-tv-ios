@@ -8,7 +8,7 @@ struct AccountsSheet: View {
     func host(_ s: String) -> String { s.replacingOccurrences(of: "https://", with: "").replacingOccurrences(of: "http://", with: "") }
     var body: some View {
         ZStack {
-            Color(red: 11/255, green: 12/255, blue: 18/255).ignoresSafeArea()
+            Color.bg.ignoresSafeArea()
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     HStack(spacing: 12) {
@@ -35,7 +35,7 @@ struct AccountsSheet: View {
                             if on { Text(tr("نشط", "Active")).font(.caption).foregroundColor(.accent) }
                             Button { st.removeAccount(a.id); if st.accounts.isEmpty { st.showAccounts = false } } label: { Image(systemName: "trash").foregroundColor(.red).padding(8) }
                         }
-                        .padding(14).background(on ? Color(red: 18/255, green: 49/255, blue: 58/255) : Color(red: 20/255, green: 20/255, blue: 24/255)).cornerRadius(14)
+                        .padding(14).background(on ? Color(red: 20/255, green: 32/255, blue: 74/255) : Color.chip).cornerRadius(14)
                         .overlay(RoundedRectangle(cornerRadius: 14).stroke(on ? Color.accent : Color.white.opacity(0.12), lineWidth: 1))
                     }
                     if !adding {

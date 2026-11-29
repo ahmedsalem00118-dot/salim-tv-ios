@@ -68,7 +68,7 @@ struct HomeView: View {
                         if let a = st.acct { SubscriptionCard(a: a) }
                         Button { st.showAccounts = true } label: {
                             VStack(spacing: 3) {
-                                Text("+").font(.system(size: 24)).foregroundColor(.white).frame(width: 48, height: 48).background(Color(red: 20/255, green: 20/255, blue: 24/255)).clipShape(Circle())
+                                Text("+").font(.system(size: 24)).foregroundColor(.white).frame(width: 48, height: 48).background(Color(red: 20/255, green: 28/255, blue: 64/255)).clipShape(Circle())
                                     .overlay(Circle().stroke(Color.white.opacity(0.2), lineWidth: 1))
                                 Text(tr("حسابات", "ADD")).font(.system(size: 10, weight: .bold)).foregroundColor(.gray)
                             }

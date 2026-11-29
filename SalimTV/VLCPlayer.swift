@@ -11,6 +11,7 @@ final class VLCModel: NSObject, ObservableObject, VLCMediaPlayerDelegate {
     @Published var live = false
     var onEnd: (() -> Void)?
     var onFail: (() -> Void)?
+    var onPlaying: (() -> Void)?
     var seeking = false
 
     override init() { super.init(); player.delegate = self }
@@ -39,6 +40,7 @@ final class VLCModel: NSObject, ObservableObject, VLCMediaPlayerDelegate {
             switch self.player.state {
             case .error: self.failed = true; self.onFail?()
             case .ended: self.onEnd?()
+            case .playing: self.onPlaying?()
             default: break
             }
         }

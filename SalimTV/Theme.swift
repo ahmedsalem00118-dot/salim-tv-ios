@@ -1,13 +1,15 @@
 import SwiftUI
 
 extension Color {
-    static let bg = Color(red: 4/255, green: 6/255, blue: 21/255)
-    static let card = Color(red: 14/255, green: 21/255, blue: 40/255)
-    static let chip = Color(red: 17/255, green: 24/255, blue: 44/255)
-    static let accent = Color(red: 34/255, green: 211/255, blue: 238/255)
+    static let bg = Color(red: 11/255, green: 18/255, blue: 48/255)
+    static let card = Color(red: 15/255, green: 23/255, blue: 56/255)
+    static let chip = Color(red: 10/255, green: 15/255, blue: 38/255)
+    static let accent = Color(red: 47/255, green: 107/255, blue: 255/255)
     static let neonBlue = Color(red: 45/255, green: 156/255, blue: 255/255)
     static let neonRed = Color(red: 255/255, green: 59/255, blue: 92/255)
     static let neonGreen = Color(red: 57/255, green: 255/255, blue: 136/255)
+    static let orange = Color(red: 255/255, green: 157/255, blue: 28/255)
+    static let orangeText = Color(red: 26/255, green: 18/255, blue: 0/255)
 }
 
 struct NeonLogo: View {
@@ -92,7 +94,7 @@ struct Poster: View {
             Text(item.name).font(.system(size: 12, weight: .bold)).foregroundColor(.white).lineLimit(2).multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity, minHeight: 34).padding(.horizontal, 6).padding(.vertical, 8)
         }
-        .background(Color(red: 19/255, green: 19/255, blue: 24/255)).cornerRadius(12)
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.white.opacity(0.1), lineWidth: 1))
+        .background(Color(red: 10/255, green: 15/255, blue: 38/255)).cornerRadius(12)
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color(red: 27/255, green: 37/255, blue: 80/255), lineWidth: 1))
     }
 }

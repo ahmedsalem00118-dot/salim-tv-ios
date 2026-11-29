@@ -77,9 +77,9 @@ final class SectionIndexes {
 }
 
 extension Color {
-    static let panel = Color(red: 7/255, green: 8/255, blue: 13/255)
-    static let section = Color(red: 5/255, green: 5/255, blue: 8/255)
-    static let selCat = Color(red: 43/255, green: 101/255, blue: 117/255)
+    static let panel = Color(red: 10/255, green: 15/255, blue: 38/255)
+    static let section = Color(red: 11/255, green: 18/255, blue: 48/255)
+    static let selCat = Color(red: 255/255, green: 157/255, blue: 28/255)
 }
 
 struct SectionView: View {
@@ -166,9 +166,9 @@ struct SectionView: View {
     func sideRow(_ label: String, _ count: String, _ on: Bool, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 4) {
-                Text(label).font(.system(size: 13, weight: on ? .bold : .regular)).foregroundColor(.white).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
-                if !count.isEmpty { Text(count).font(.system(size: 11, design: .monospaced)).foregroundColor(Color(white: 0.72)) }
-            }.padding(.horizontal, 10).padding(.vertical, 12).background(on ? Color.selCat : Color.clear)
+                Text(label).font(.system(size: 13, weight: on ? .bold : .regular)).foregroundColor(on ? Color.orangeText : .white).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
+                if !count.isEmpty { Text(count).font(.system(size: 11, design: .monospaced)).fontWeight(on ? .bold : .regular).foregroundColor(on ? Color.orangeText : Color(white: 0.72)) }
+            }.padding(.horizontal, 10).padding(.vertical, 12).background(on ? Color.selCat : Color.clear).cornerRadius(9).padding(.horizontal, 6)
         }.buttonStyle(.plain)
     }
 
@@ -177,11 +177,11 @@ struct SectionView: View {
             HStack(spacing: 6) {
                 Image(systemName: "magnifyingglass").font(.system(size: 11)).foregroundColor(.gray)
                 TextField(tr("بحث في الأقسام", "Search categories"), text: $catQ).font(.system(size: 12)).foregroundColor(.white).disableAutocorrection(true).autocapitalization(.none)
-            }.padding(8).background(Color(red: 20/255, green: 20/255, blue: 24/255)).cornerRadius(10)
+            }.padding(8).background(Color(red: 20/255, green: 28/255, blue: 64/255)).cornerRadius(10)
             .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.white.opacity(0.12), lineWidth: 1)).padding(.horizontal, 6).padding(.top, 6)
             HStack { Text(kindLabel).font(.system(size: 11)).foregroundColor(.gray); Spacer()
                 Text(index.items.isEmpty ? "…" : fmtNum(index.items.count)).font(.system(size: 12, weight: .bold, design: .monospaced)).foregroundColor(.accent) }
-                .padding(.horizontal, 10).padding(.vertical, 6).background(Color(red: 14/255, green: 15/255, blue: 22/255)).cornerRadius(8).padding(.horizontal, 6)
+                .padding(.horizontal, 10).padding(.vertical, 6).background(Color(red: 10/255, green: 15/255, blue: 38/255)).cornerRadius(8).padding(.horizontal, 6)
             ScrollView {
                 LazyVStack(spacing: 0) {
                     sideRow("★ " + tr("المفضلة", "Favorites"), "\(favList.count)", sel == "__fav") { sel = "__fav" }
