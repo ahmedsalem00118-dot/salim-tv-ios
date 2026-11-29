@@ -37,7 +37,7 @@ final class VLCModel: NSObject, ObservableObject, VLCMediaPlayerDelegate {
             let b = UIScreen.main.bounds
             let a = max(b.width, b.height) / max(min(b.width, b.height), 1)
             player.videoCropGeometry = nil
-            player.videoAspectRatio = ("\(Int((a * 100).rounded())):100" as NSString)
+            player.videoAspectRatio = strdup("\(Int((a * 100).rounded())):100")
         case 2:
             player.videoAspectRatio = nil
             let vs = player.videoSize
@@ -48,7 +48,7 @@ final class VLCModel: NSObject, ObservableObject, VLCMediaPlayerDelegate {
             var cw = vs.width, ch = vs.height
             if src > target { cw = vs.height * target } else { ch = vs.width / target }
             let x = (vs.width - cw) / 2, y = (vs.height - ch) / 2
-            player.videoCropGeometry = ("\(Int(cw))x\(Int(ch))+\(Int(x))+\(Int(y))" as NSString)
+            player.videoCropGeometry = strdup("\(Int(cw))x\(Int(ch))+\(Int(x))+\(Int(y))")
         default:
             player.videoAspectRatio = nil
             player.videoCropGeometry = nil
