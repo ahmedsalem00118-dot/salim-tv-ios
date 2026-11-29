@@ -24,14 +24,26 @@ final class AppState: ObservableObject {
 
     var server: String { d.string(forKey: "server") ?? "" }
     var user: String { d.string(forKey: "user") ?? "" }
-    var pass: String { d.string(forKey: "pass") ?? "" }
+    var pass: String {
+        if let data = SecretStore.get("pass"), let v = String(data: data, encoding: .utf8) { return v }
+        return d.string(forKey: "pass") ?? ""
+    }
+    private func setPass(_ v: String) {
+        if SecretStore.set("pass", Data(v.utf8)) { d.removeObject(forKey: "pass") } else { d.set(v, forKey: "pass") }
+    }
+    private func loadAccountsSecure() -> [Account]? {
+        if let data = SecretStore.get("accounts"), let a = try? JSONDecoder().decode([Account].self, from: data) { return a }
+        if let data = d.data(forKey: "accounts"), let a = try? JSONDecoder().decode([Account].self, from: data) { return a }
+        return nil
+    }
 
     init() {
         lang = UserDefaults.standard.string(forKey: "lang") ?? "ar"
-        if let data = d.data(forKey: "accounts"), let a = try? JSONDecoder().decode([Account].self, from: data) { accounts = a }
+        if let a = loadAccountsSecure() { accounts = a; saveAccounts() } // silent migration to Keychain
+        if !pass.isEmpty { setPass(pass) }
         if accounts.isEmpty && !server.isEmpty && !user.isEmpty {
             accounts = [Account(id: "a1", server: server, user: user, pass: pass)]
-            if let data = try? JSONEncoder().encode(accounts) { d.set(data, forKey: "accounts") }
+            saveAccounts()
             d.set("a1", forKey: "activeId")
         }
         activeId = d.string(forKey: "activeId") ?? ""
@@ -45,10 +57,16 @@ final class AppState: ObservableObject {
     }
 
     private func decode<T: Decodable>(_ k: String) -> T? {
-        guard let data = d.data(forKey: k) else { return nil }
-        return try? JSONDecoder().decode(T.self, from: data)
+        let secure = k.hasPrefix("resume")
+        guard let data = (secure ? SecretStore.get(k) : nil) ?? d.data(forKey: k) else { return nil }
+        let v = try? JSONDecoder().decode(T.self, from: data)
+        if secure, v != nil, d.data(forKey: k) != nil, SecretStore.set(k, data) { d.removeObject(forKey: k) } // silent migration
+        return v
     }
-    private func save<T: Encodable>(_ v: T, _ k: String) { if let data = try? JSONEncoder().encode(v) { d.set(data, forKey: k) } }
+    private func save<T: Encodable>(_ v: T, _ k: String) {
+        guard let data = try? JSONEncoder().encode(v) else { return }
+        if k.hasPrefix("resume"), SecretStore.set(k, data) { d.removeObject(forKey: k) } else { d.set(data, forKey: k) }
+    }
 
     // MARK: login
     func login(server: String, user: String, pass: String) async -> String? {
@@ -62,10 +80,13 @@ final class AppState: ObservableObject {
             return nil
         } catch { return (error as? ApiError).map { if case .bad(let m) = $0 { return m } else { return "Error" } } ?? error.localizedDescription }
     }
-    private func saveAccounts() { if let data = try? JSONEncoder().encode(accounts) { d.set(data, forKey: "accounts") } }
+    private func saveAccounts() {
+        guard let data = try? JSONEncoder().encode(accounts) else { return }
+        if SecretStore.set("accounts", data) { d.removeObject(forKey: "accounts") } else { d.set(data, forKey: "accounts") }
+    }
     func activate(_ a: Account) {
         activeId = a.id; d.set(a.id, forKey: "activeId")
-        d.set(a.server, forKey: "server"); d.set(a.user, forKey: "user"); d.set(a.pass, forKey: "pass")
+        d.set(a.server, forKey: "server"); d.set(a.user, forKey: "user"); setPass(a.pass)
         favs = decode(k("favs")) ?? []
         resume = decode(k("resume")) ?? []
         acct = nil
@@ -84,7 +105,7 @@ final class AppState: ObservableObject {
         accounts.removeAll { $0.id == id }; saveAccounts()
         if was {
             if let f = accounts.first { activate(f) }
-            else { d.removeObject(forKey: "server"); d.removeObject(forKey: "user"); d.removeObject(forKey: "pass"); d.removeObject(forKey: "activeId"); activeId = ""; favs = []; resume = []; api = nil; acct = nil }
+            else { d.removeObject(forKey: "server"); d.removeObject(forKey: "user"); d.removeObject(forKey: "pass"); SecretStore.remove("pass"); d.removeObject(forKey: "activeId"); activeId = ""; favs = []; resume = []; api = nil; acct = nil }
         }
     }
     func logout() { removeAccount(activeId) }
@@ -109,9 +130,19 @@ final class AppState: ObservableObject {
 
     // MARK: PIN lock
     var pinSet: Bool { !pinHash.isEmpty }
-    static func hash(_ pin: String) -> String { SHA256.hash(data: Data(("salimtv:" + pin).utf8)).map { String(format: "%02x", $0) }.joined() }
-    func setPin(_ pin: String) { pinHash = Self.hash(pin); d.set(pinHash, forKey: "pin"); unlocked = true }
-    func tryUnlock(_ pin: String) -> Bool { if Self.hash(pin) == pinHash { unlocked = true; return true }; return false }
+    func setPin(_ pin: String) { pinHash = PinCrypto.hash(pin); d.set(pinHash, forKey: "pin"); unlocked = true }
+    func tryUnlock(_ pin: String) -> Bool {
+        let now = Date().timeIntervalSince1970
+        if now < d.double(forKey: "pinLockedUntil") { return false }
+        if PinCrypto.verify(pin, pinHash) {
+            d.set(0, forKey: "pinFails")
+            if PinCrypto.isLegacy(pinHash) { pinHash = PinCrypto.hash(pin); d.set(pinHash, forKey: "pin") } // silent upgrade
+            unlocked = true; return true
+        }
+        let f = d.integer(forKey: "pinFails") + 1
+        if f >= 5 { d.set(0, forKey: "pinFails"); d.set(now + 30, forKey: "pinLockedUntil") } else { d.set(f, forKey: "pinFails") }
+        return false
+    }
     func lockNow() { unlocked = false }
     func removePin() { pinHash = ""; d.removeObject(forKey: "pin"); locked = []; d.removeObject(forKey: "locked"); unlocked = false }
     func isLocked(_ key: String) -> Bool { locked.contains(key) }
