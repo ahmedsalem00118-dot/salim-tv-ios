@@ -72,7 +72,9 @@ enum Loc {
     static func get() async -> L {
         let d = UserDefaults.standard
         if Date().timeIntervalSince1970 - d.double(forKey: "loc_ts") > 86400 {
-            if let f = await geojs() ?? await ipapi() {
+            var f = await geojs()
+            if f == nil { f = await ipapi() }
+            if let f = f {
                 d.set(f[0], forKey: "loc_lat"); d.set(f[1], forKey: "loc_lon")
                 d.set(f[2], forKey: "loc_tz"); d.set(f[3], forKey: "loc_city")
                 d.set(methodFor(f[4]), forKey: "loc_method"); d.set(Date().timeIntervalSince1970, forKey: "loc_ts")
