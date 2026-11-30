@@ -1,7 +1,7 @@
 name: Build IPA
 on:
   push:
-    branches: [main, v1.4-broadcastpro, v1.5-aspect-autohide, sec-b-ios, v1.7-prayer-ip]
+    branches: [main, v1.4-broadcastpro, v1.5-aspect-autohide, sec-b-ios, v1.7-prayer-ip, v1.8-trial]
   workflow_dispatch:
 permissions:
   contents: write
@@ -15,6 +15,11 @@ jobs:
           mkdir -p /tmp/pt && cp scripts/pin_test.swift /tmp/pt/main.swift
           swiftc -o /tmp/pt/pt /tmp/pt/main.swift SalimTV/SecretStore.swift -framework Security
           /tmp/pt/pt
+      - name: License verify tests
+        run: |
+          mkdir -p /tmp/lt && cp scripts/license_test.swift /tmp/lt/main.swift
+          swiftc -o /tmp/lt/lt /tmp/lt/main.swift SalimTV/LicenseCrypto.swift -framework Security
+          /tmp/lt/lt
       - name: Install XcodeGen
         run: brew install xcodegen
       - name: Generate project

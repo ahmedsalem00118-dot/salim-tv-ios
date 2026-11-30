@@ -3,14 +3,15 @@ import SwiftUI
 @main
 struct SalimTVApp: App {
     @StateObject private var st = AppState.shared
+    @StateObject private var lic = LicenseMgr.shared
     @Environment(\.scenePhase) private var phase
     var body: some Scene {
         WindowGroup {
-            RootView().environmentObject(st).preferredColorScheme(.dark)
+            RootView().environmentObject(st).task { lic.start() }.preferredColorScheme(.dark)
                 .environment(\.layoutDirection, st.lang == "ar" ? .rightToLeft : .leftToRight)
                 .onChange(of: phase) { p in
                     if p == .background { st.lockNow() }
-                    if p == .active { Task { await st.refreshAccount() } }
+                    if p == .active { Task { await st.refreshAccount() }; lic.foreground() }
                 }
         }
     }
@@ -20,8 +21,14 @@ struct PlayRoute: Identifiable { let id = UUID(); let queue: [PlayReq]; let inde
 
 struct RootView: View {
     @EnvironmentObject var st: AppState
+    @ObservedObject var lic = LicenseMgr.shared
     var body: some View {
-        if st.api == nil { LoginView() } else { MainTabs().id(st.activeId) }
+        if lic.blocking { LicenseGateView() } else {
+            VStack(spacing: 0) {
+                if lic.bannerVisible { TrialBanner() }
+                if st.api == nil { LoginView() } else { MainTabs().id(st.activeId) }
+            }.background(Color.bg)
+        }
     }
 }
 
