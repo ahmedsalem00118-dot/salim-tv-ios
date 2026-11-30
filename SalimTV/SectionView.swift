@@ -177,6 +177,12 @@ struct SectionView: View {
             HStack(spacing: 6) {
                 Image(systemName: "magnifyingglass").font(.system(size: 11)).foregroundColor(.gray)
                 TextField(tr("بحث في الأقسام", "Search categories"), text: $catQ).font(.system(size: 12)).foregroundColor(.white).disableAutocorrection(true).autocapitalization(.none)
+                if let sc = sel, sc != "__fav", sc != "__cont", st.pinSet {
+                    let hk = "cat:\(kind):\(sc)"
+                    Button { if st.unlocked { st.toggleLock(hk) } } label: {
+                        Text(st.isLocked(hk) ? "🔓" : "🙈").font(.system(size: 14)).opacity(st.unlocked ? 1 : 0.4)
+                    }.buttonStyle(.plain)
+                }
             }.padding(8).background(Color(red: 20/255, green: 28/255, blue: 64/255)).cornerRadius(10)
             .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.white.opacity(0.12), lineWidth: 1)).padding(.horizontal, 6).padding(.top, 6)
             HStack { Text(kindLabel).font(.system(size: 11)).foregroundColor(.gray); Spacer()
@@ -190,13 +196,6 @@ struct SectionView: View {
                         sideRow((st.isLocked("cat:\(kind):\(c.id)") ? "🔒 " : "") + c.name, index.counts[c.id].map { "\($0)" } ?? "", sel == c.id) { sel = c.id; Task { await loadItems(c.id) } }
                         Rectangle().fill(Color.white.opacity(0.07)).frame(height: 1)
                     }
-                }
-            }
-            if let s = sel, s != "__fav", s != "__cont", st.pinSet {
-                let k = "cat:\(kind):\(s)"
-                Rectangle().fill(Color.white.opacity(0.12)).frame(height: 1)
-                Button { if st.unlocked { st.toggleLock(k) } } label: {
-                    Text(st.isLocked(k) ? "🔓 " + tr("إظهار التصنيف", "Unhide category") : "🙈 " + tr("إخفاء التصنيف", "Hide category")).font(.system(size: 12, weight: .semibold)).foregroundColor(st.unlocked ? .white : .gray).padding(.vertical, 10)
                 }
             }
         }
