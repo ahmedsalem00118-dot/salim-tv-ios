@@ -103,7 +103,7 @@ struct TrialBanner: View {
     @ObservedObject var lic = LicenseMgr.shared
     var body: some View {
         HStack {
-            Text(tr("تجربتك المجانية: باقي \(lic.daysLeft) يوم", "Free trial: \(lic.daysLeft) days left")).font(.footnote).foregroundColor(.white)
+            Text(tr("تجربتك المجانية: باقي " + arDays(lic.daysLeft), "Free trial: \(lic.daysLeft) days left")).font(.footnote).foregroundColor(.white)
             Spacer()
             Button { lic.error = ""; lic.showEntry = true } label: {
                 Text(tr("تفعيل", "Activate")).font(.footnote.bold()).foregroundColor(.black).padding(.horizontal, 12).padding(.vertical, 5).background(Color.white).cornerRadius(8)
@@ -154,4 +154,8 @@ struct LicenseGateView: View {
             }.padding(24).frame(maxWidth: 460)
         }
     }
+}
+
+func arDays(_ d: Int) -> String {
+    switch d { case 1: return "يوم واحد"; case 2: return "يومين"; case 3...10: return "\(d) أيام"; default: return "\(d) يوم" }
 }
