@@ -52,9 +52,14 @@ struct PinSheet: View {
 struct SettingsView: View {
     @EnvironmentObject var st: AppState
     @State var pinSheet: PinSheet.Mode? = nil
+    @ObservedObject var lic = LicenseMgr.shared
     var body: some View {
         NavigationView {
             Form {
+                Section(header: Text(tr("حالة الاشتراك", "Subscription"))) {
+                    Text(lic.statusLine)
+                    if !lic.isLifetime { Button(tr("إدخال كود تفعيل", "Enter activation code")) { lic.error = ""; lic.showEntry = true }.foregroundColor(.accent) }
+                }
                 Section(header: Text(tr("اللغة", "Language"))) {
                     Picker("", selection: $st.lang) { Text("العربية").tag("ar"); Text("English").tag("en") }.pickerStyle(.segmented)
                 }

@@ -10,12 +10,23 @@ struct DetailView: View {
     @State var seasons: [Int: [Episode]] = [:]
     @State var season = 1
     @State var err: String? = nil
+    @Environment(\.horizontalSizeClass) var hSize
+    @Environment(\.verticalSizeClass) var vSize
+    var epCols: [GridItem] { Array(repeating: GridItem(.flexible(), spacing: 8), count: vSize == .compact ? 5 : (hSize == .compact ? 3 : 5)) }
 
     var flat: [Episode] { seasons.keys.sorted().flatMap { seasons[$0] ?? [] } }
 
     func start(_ reqs: [PlayReq], _ idx: Int) {
         pm.wrappedValue.dismiss()
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { play = PlayRoute(queue: reqs, index: idx) }
+    }
+
+    func playEp(_ idx: Int, _ all: [Episode]) {
+        guard let api = st.api, idx >= 0, idx < all.count else { return }
+        var q = all.map { x in PlayReq(url: api.episodeUrl(x.id, x.ext), title: "\(item.name) S\(x.season)E\(x.num)", key: "ep:" + x.id, live: false, icon: item.icon) }
+        let sv = st.resumePos("ep:" + all[idx].id)
+        if sv > 0 { q[idx].startSec = sv }
+        start(q, idx)
     }
 
     var body: some View {
@@ -46,20 +57,34 @@ struct DetailView: View {
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack { ForEach(seasons.keys.sorted(), id: \.self) { s in ChipView(text: tr("الموسم \(s)", "Season \(s)"), selected: s == season) { season = s } } }
                         }
-                        ForEach(seasons[season] ?? []) { e in
-                            Button {
-                                guard let api = st.api else { return }
-                                let all = flat
-                                let reqs = all.map { x in PlayReq(url: api.episodeUrl(x.id, x.ext), title: "\(item.name) S\(x.season)E\(x.num)", key: "ep:" + x.id, live: false, icon: item.icon) }
-                                var idx = all.firstIndex(where: { $0.id == e.id }) ?? 0
-                                idx = max(0, idx)
-                                var q = reqs
-                                if let sv = st.resume.first(where: { $0.req.key == "ep:" + e.id }) { q[idx].startSec = sv.pos }
-                                start(q, idx)
-                            } label: {
-                                HStack { Text("\(e.num)").foregroundColor(.accent).frame(width: 30); Text(e.title.isEmpty ? tr("الحلقة \(e.num)", "Episode \(e.num)") : e.title).foregroundColor(.white).lineLimit(2); Spacer(); Text("▶").foregroundColor(.accent) }
-                                    .padding(10).background(Color.card).cornerRadius(10)
-                            }.buttonStyle(.plain)
+                        let all = flat
+                        let lastIdx = all.lastIndex { st.isWatched("ep:" + $0.id) || st.resumePos("ep:" + $0.id) > 0 } ?? -1
+                        let inProg = lastIdx >= 0 && st.resumePos("ep:" + all[lastIdx].id) > 0
+                        let contIdx = lastIdx < 0 ? -1 : (inProg ? lastIdx : min(lastIdx + 1, all.count - 1))
+                        if contIdx >= 0 {
+                            Button { playEp(contIdx, all) } label: {
+                                Text("▶ " + tr("متابعة مشاهدة", "Continue watching"))
+                                    .font(.headline).foregroundColor(.black).frame(maxWidth: .infinity).padding(12).background(Color.accent).cornerRadius(12)
+                            }
+                        }
+                        ScrollViewReader { proxy in
+                            LazyVGrid(columns: epCols, spacing: 8) {
+                                ForEach(seasons[season] ?? []) { e in
+                                    let gi = all.firstIndex(where: { $0.id == e.id }) ?? -1
+                                    let done = st.isWatched("ep:" + e.id) || (lastIdx >= 0 && gi >= 0 && gi < lastIdx)
+                                    let label = tr("حلقة ", "Episode ") + "\(e.num)" + ((e.title.isEmpty || e.title == tr("حلقة ", "Episode ") + "\(e.num)") ? "" : " - " + e.title)
+                                    Button { playEp(gi, all) } label: {
+                                        ZStack(alignment: .topTrailing) {
+                                            Text(label).font(.system(size: 12, weight: .bold)).foregroundColor(.white).lineLimit(2).multilineTextAlignment(.center)
+                                                .frame(maxWidth: .infinity, minHeight: 64).padding(.horizontal, 6)
+                                                .background(gi == contIdx ? Color.accent.opacity(0.55) : Color.card).cornerRadius(12)
+                                                .opacity(done ? 0.6 : 1)
+                                            if done { Text("✓").font(.system(size: 12, weight: .bold)).foregroundColor(.green).padding(5) }
+                                        }
+                                    }.buttonStyle(.plain).id(e.id)
+                                }
+                            }
+                            .onAppear { if contIdx >= 0 { DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { proxy.scrollTo(all[contIdx].id, anchor: .center) } } }
                         }
                     }
                 }.padding(16)

@@ -267,9 +267,16 @@ struct ItemsGrid: View {
     @EnvironmentObject var st: AppState
     let items: [Item]; let kind: String
     @Binding var play: PlayRoute?
+    @Environment(\.horizontalSizeClass) var hSize
+    @Environment(\.verticalSizeClass) var vSize
+    var cols: [GridItem] {
+        if vSize == .compact { return Array(repeating: GridItem(.flexible(), spacing: 10), count: 5) }   // iPhone landscape
+        if hSize == .compact { return Array(repeating: GridItem(.flexible(), spacing: 10), count: 3) }   // iPhone portrait
+        return [GridItem(.adaptive(minimum: kind == "live" ? 100 : 104), spacing: 10)]
+    }
     var body: some View {
         ScrollView {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: kind == "live" ? 100 : 104), spacing: 10)], spacing: 10) {
+            LazyVGrid(columns: cols, spacing: 10) {
                 ForEach(items) { it in ItemLink(item: it, play: $play) }
             }.padding(10)
         }

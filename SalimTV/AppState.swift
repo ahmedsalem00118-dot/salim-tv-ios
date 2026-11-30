@@ -12,6 +12,7 @@ final class AppState: ObservableObject {
     @Published var lang: String { didSet { d.set(lang, forKey: "lang") } }
     @Published var favs: [Item] = []
     @Published var resume: [Resume] = []
+    @Published var watched: Set<String> = []
     @Published var locked: Set<String> = []
     @Published var order: [String: [String]] = [:]
     @Published var pinHash: String = ""
@@ -50,6 +51,7 @@ final class AppState: ObservableObject {
         if !accounts.isEmpty && !accounts.contains(where: { $0.id == activeId }) { activeId = accounts[0].id; d.set(activeId, forKey: "activeId") }
         favs = decode(k("favs")) ?? []
         resume = decode(k("resume")) ?? []
+        watched = Set(d.stringArray(forKey: k("watched")) ?? [])
         locked = Set(d.stringArray(forKey: "locked") ?? [])
         order = (d.dictionary(forKey: "order") as? [String: [String]]) ?? [:]
         pinHash = d.string(forKey: "pin") ?? ""
@@ -89,6 +91,7 @@ final class AppState: ObservableObject {
         d.set(a.server, forKey: "server"); d.set(a.user, forKey: "user"); setPass(a.pass)
         favs = decode(k("favs")) ?? []
         resume = decode(k("resume")) ?? []
+        watched = Set(d.stringArray(forKey: k("watched")) ?? [])
         acct = nil
         api = Api(server: a.server, user: a.user, pass: a.pass)
     }
@@ -119,11 +122,14 @@ final class AppState: ObservableObject {
     }
 
     // MARK: continue watching
+    func isWatched(_ key: String) -> Bool { watched.contains(key) }
+    func resumePos(_ key: String) -> Double { resume.first { $0.req.key == key }?.pos ?? 0 }
     func saveProgress(_ req: PlayReq, pos: Double, dur: Double) {
         if req.live || req.audio { return }
         if let ix = resume.firstIndex(where: { $0.req.key == req.key }) { resume.remove(at: ix) }
         let finished = dur > 0 && pos > dur * 0.95
         if !finished && pos > 5 { resume.insert(Resume(req: req, pos: pos, dur: dur), at: 0) }
+        if finished && !watched.contains(req.key) { watched.insert(req.key); d.set(Array(watched), forKey: k("watched")) }
         if resume.count > 20 { resume.removeLast(resume.count - 20) }
         save(resume, k("resume"))
     }

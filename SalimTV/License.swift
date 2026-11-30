@@ -30,6 +30,18 @@ import CryptoKit
     var shortId: String { let s = String(deviceId.prefix(8)).uppercased(); return String(s.prefix(4)) + "-" + String(s.suffix(4)) }
 
     var daysLeft: Int { max(0, Int(((expiresAt - nowMs() + day - 1) / day).rounded(.down))) }
+    var isLifetime: Bool { status == .active && expiresAt >= 4_102_444_800_000 }
+    /// One line for Settings.
+    var statusLine: String {
+        let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"; f.locale = Locale(identifier: "en_US_POSIX")
+        let d = f.string(from: Date(timeIntervalSince1970: expiresAt / 1000))
+        switch status {
+        case _ where isLifetime: return tr("مفعّل مدى الحياة", "Active for life")
+        case .active: return tr("مفعّل حتى \(d)", "Active until \(d)")
+        case .trial: return tr("تجربة مجانية: باقي " + arDays(daysLeft) + " (حتى \(d))", "Free trial: \(daysLeft) days left (until \(d))")
+        default: return tr("غير مفعّل", "Not active")
+        }
+    }
     var blocking: Bool { status == .checking || status == .needsInternet || status == .locked || showEntry }
     var bannerVisible: Bool { status == .trial && daysLeft <= 7 && !showEntry }
 
