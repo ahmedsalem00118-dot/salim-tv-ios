@@ -160,6 +160,27 @@ struct PurpleBar: View {
 
     func fmt(_ s: Double) -> String { let t = Int(max(0, s)); return t >= 3600 ? String(format: "%d:%02d:%02d", t / 3600, (t % 3600) / 60, t % 60) : String(format: "%02d:%02d", t / 60, t % 60) }
 
+    func startDownload() {
+        guard !live, let r = model.current, let u = URL(string: r.url) else { return }
+        onMsg(tr("بدأ التحميل", "Download started")); poke()
+        Task {
+            do {
+                let (tmp, _) = try await URLSession.shared.download(from: u)
+                let ext = u.pathExtension.isEmpty ? "mp4" : u.pathExtension
+                let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("Downloads")
+                try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+                let bad = CharacterSet(charactersIn: "/:\\?%*|\"<>").union(.newlines)
+                let nm = r.title.components(separatedBy: bad).joined(separator: " ")
+                let dst = dir.appendingPathComponent((nm.isEmpty ? "video" : nm) + "." + ext)
+                try? FileManager.default.removeItem(at: dst)
+                try FileManager.default.moveItem(at: tmp, to: dst)
+                await MainActor.run { onMsg(tr("تم التحميل في ملفات التطبيق", "Saved in the app files")) }
+            } catch {
+                await MainActor.run { onMsg(tr("تعذر التحميل", "Download failed")) }
+            }
+        }
+    }
+
     func setSleep(_ m: Int) {
         sleepTask?.cancel(); sleepMin = m
         if m <= 0 { onMsg(tr("مؤقت النوم: إيقاف", "Sleep timer: off")); return }
@@ -210,6 +231,7 @@ struct PurpleBar: View {
                         poke()
                     }, content: AnyView(CCIcon()))
                     PBarButton(label: sleepMin > 0 ? "⏲ \(sleepMin)" : "⏲", round: sleepMin == 0, action: { sleepTxt = sleepMin > 0 ? "\(sleepMin)" : ""; sleepDlg = true; poke() })
+                    if !live { PBarButton(label: "⬇", round: true, action: { startDownload() }) }
                     PBarButton(label: "⟳", round: true, action: { onRotate() })
                 }.padding(.bottom, 3)
             }

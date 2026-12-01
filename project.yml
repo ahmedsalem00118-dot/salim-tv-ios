@@ -25,6 +25,8 @@ targets:
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
         UIBackgroundModes: [audio]
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
         CFBundleDisplayName: Salim TV
         UILaunchScreen: {}
         UIApplicationSupportsIndirectInputEvents: true
