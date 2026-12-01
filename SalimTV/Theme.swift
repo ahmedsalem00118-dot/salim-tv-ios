@@ -4,7 +4,10 @@ extension Color {
     static let bg = Color(red: 11/255, green: 18/255, blue: 48/255)
     static let card = Color(red: 15/255, green: 23/255, blue: 56/255)
     static let chip = Color(red: 10/255, green: 15/255, blue: 38/255)
-    static let accent = Color(red: 47/255, green: 107/255, blue: 255/255)
+    static let accent = Color(red: 139/255, green: 92/255, blue: 246/255)
+    static let purpleTop = Color(red: 155/255, green: 109/255, blue: 255/255)
+    static let purpleBot = Color(red: 109/255, green: 63/255, blue: 224/255)
+    static let purpleEdge = Color(red: 44/255, green: 22/255, blue: 112/255)
     static let neonBlue = Color(red: 45/255, green: 156/255, blue: 255/255)
     static let neonRed = Color(red: 255/255, green: 59/255, blue: 92/255)
     static let neonGreen = Color(red: 57/255, green: 255/255, blue: 136/255)
@@ -38,8 +41,9 @@ struct ChipView: View {
         Button(action: action) {
             Text(text).font(.system(size: 15, weight: .semibold)).foregroundColor(.white)
                 .padding(.horizontal, 14).padding(.vertical, 8)
-                .background(selected ? accent : Color.chip).cornerRadius(20)
-                .overlay(RoundedRectangle(cornerRadius: 20).stroke(selected ? accent : Color.white.opacity(0.12), lineWidth: 1))
+                .background(selected ? Color.clear : Color.chip).cornerRadius(20)
+                .overlay(RoundedRectangle(cornerRadius: 20).stroke(selected ? Color.clear : Color.white.opacity(0.12), lineWidth: 1))
+                .modifier(ChipPurple(on: selected))
         }.buttonStyle(.plain)
     }
 }
@@ -97,4 +101,26 @@ struct Poster: View {
         .background(Color(red: 10/255, green: 15/255, blue: 38/255)).cornerRadius(12)
         .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color(red: 27/255, green: 37/255, blue: 80/255), lineWidth: 1))
     }
+}
+
+
+/// Purple 3D look shared with the Android app: vertical gradient, darker bottom edge.
+struct Purple3D: ViewModifier {
+    var radius: CGFloat = 14
+    func body(content: Content) -> some View {
+        content
+            .background(
+                ZStack {
+                    RoundedRectangle(cornerRadius: radius).fill(Color.purpleEdge).offset(y: 3)
+                    RoundedRectangle(cornerRadius: radius).fill(LinearGradient(colors: [.purpleTop, .purpleBot], startPoint: .top, endPoint: .bottom))
+                }
+            )
+            .padding(.bottom, 3)
+    }
+}
+extension View { func purple3D(_ radius: CGFloat = 14) -> some View { modifier(Purple3D(radius: radius)) } }
+
+struct ChipPurple: ViewModifier {
+    let on: Bool
+    func body(content: Content) -> some View { if on { content.purple3D(20) } else { content } }
 }

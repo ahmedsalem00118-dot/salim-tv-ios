@@ -1,7 +1,7 @@
 name: Build IPA
 on:
   push:
-    branches: [main, v1.4-broadcastpro, v1.5-aspect-autohide, sec-b-ios, v1.7-prayer-ip, v1.8-trial, v1.9-sub-status]
+    branches: [main, v1.4-broadcastpro, v1.5-aspect-autohide, sec-b-ios, v1.7-prayer-ip, v1.8-trial, v1.9-sub-status, v1.10-theme]
   workflow_dispatch:
 permissions:
   contents: write
@@ -54,4 +54,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest SalimTV.ipa --title "Salim TV iOS (latest) 1.9" --notes "1.9: Subscription status row in Settings, series episode cards with watched ticks and a continue-watching button, 3 columns portrait / 5 landscape grids. Rollback: tag ios-v1.8 (then ios-v1.7). Build ${GITHUB_SHA::7}"
+          gh release create latest SalimTV.ipa --title "Salim TV iOS (latest) 1.10" --notes "1.10: Android look on iPhone: purple 3D theme and buttons, ☰ category list in portrait, resume dialog (continue or start over). Rollback: tag ios-v1.9 (then ios-v1.8). Build ${GITHUB_SHA::7}"

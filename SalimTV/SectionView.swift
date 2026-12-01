@@ -79,7 +79,7 @@ final class SectionIndexes {
 extension Color {
     static let panel = Color(red: 10/255, green: 15/255, blue: 38/255)
     static let section = Color(red: 11/255, green: 18/255, blue: 48/255)
-    static let selCat = Color(red: 255/255, green: 157/255, blue: 28/255)
+    static let selCat = Color(red: 139/255, green: 92/255, blue: 246/255)
 }
 
 struct SectionView: View {
@@ -98,6 +98,10 @@ struct SectionView: View {
     @State var shownQ = ""
     @State var limit = 100
     @State var showOrder = false
+    @State var showCats = false
+    @Environment(\.horizontalSizeClass) var hSize
+    @Environment(\.verticalSizeClass) var vSize
+    var portraitPhone: Bool { hSize == .compact && vSize == .regular }
 
     init(kind: String, play: Binding<PlayRoute?>) {
         self.kind = kind; self._play = play; self.index = SectionIndexes.shared.get(kind)
@@ -115,7 +119,7 @@ struct SectionView: View {
         return st.resume.filter { $0.req.key.hasPrefix(p) }
     }
 
-    var sidebarW: CGFloat { min(max(UIScreen.main.bounds.width * 0.32, 112), 240) }
+    var sidebarW: CGFloat { portraitPhone ? UIScreen.main.bounds.width * 0.55 : (hSize == .compact ? max(UIScreen.main.bounds.width * 0.28, 150) : min(max(UIScreen.main.bounds.width * 0.32, 112), 240)) }
     var selName: String {
         if sel == "__fav" { return tr("المفضلة", "Favorites") }
         if sel == "__cont" { return tr("متابعة المشاهدة", "Continue watching") }
@@ -135,6 +139,7 @@ struct SectionView: View {
                 Color.section.ignoresSafeArea()
                 VStack(spacing: 0) {
                     HStack(spacing: 8) {
+                        if portraitPhone { Button { withAnimation { showCats.toggle() } } label: { Text("☰").font(.system(size: 18, weight: .bold)).foregroundColor(.white).padding(.horizontal, 12).padding(.vertical, 4).purple3D(10) } }
                         Button { showOrder = true } label: { Image(systemName: "arrow.up.arrow.down").foregroundColor(.white).padding(8) }
                         Spacer()
                         Text(selName).font(.system(size: 18, weight: .bold)).foregroundColor(.white).lineLimit(1)
@@ -145,8 +150,10 @@ struct SectionView: View {
                     Rectangle().fill(Color.white.opacity(0.12)).frame(height: 1)
                     if showSearch { SearchField(text: $q, placeholder: tr("ابحث في هذا القسم", "Search this section")).padding(.vertical, 6) }
                     HStack(spacing: 0) {
-                        sidebar.frame(width: sidebarW).background(Color.panel)
-                        Rectangle().fill(Color.white.opacity(0.12)).frame(width: 1)
+                        if !portraitPhone || showCats {
+                            sidebar.frame(width: sidebarW).background(Color.panel)
+                            Rectangle().fill(Color.white.opacity(0.12)).frame(width: 1)
+                        }
                         Group { if !shownQ.isEmpty { searchResults } else { content } }.frame(maxWidth: .infinity)
                     }
                 }
@@ -156,6 +163,7 @@ struct SectionView: View {
         }
         .navigationViewStyle(.stack)
         .task { if let api = st.api { index.start(api: api); await loadCats(api) } }
+        .onChange(of: sel) { _ in if portraitPhone { withAnimation { showCats = false } } }
         .onChange(of: q) { v in
             limit = 100
             let t = v
@@ -166,8 +174,8 @@ struct SectionView: View {
     func sideRow(_ label: String, _ count: String, _ on: Bool, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 4) {
-                Text(label).font(.system(size: 13, weight: on ? .bold : .regular)).foregroundColor(on ? Color.orangeText : .white).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
-                if !count.isEmpty { Text(count).font(.system(size: 11, design: .monospaced)).fontWeight(on ? .bold : .regular).foregroundColor(on ? Color.orangeText : Color(white: 0.72)) }
+                Text(label).font(.system(size: 13, weight: on ? .bold : .regular)).foregroundColor(.white).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
+                if !count.isEmpty { Text(count).font(.system(size: 11, design: .monospaced)).fontWeight(on ? .bold : .regular).foregroundColor(on ? Color.white : Color(white: 0.72)) }
             }.padding(.horizontal, 10).padding(.vertical, 12).background(on ? Color.selCat : Color.clear).cornerRadius(9).padding(.horizontal, 6)
         }.buttonStyle(.plain)
     }

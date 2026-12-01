@@ -10,11 +10,18 @@ struct DetailView: View {
     @State var seasons: [Int: [Episode]] = [:]
     @State var season = 1
     @State var err: String? = nil
+    @State var askResume: (reqs: [PlayReq], idx: Int, pos: Double)? = nil
     @Environment(\.horizontalSizeClass) var hSize
     @Environment(\.verticalSizeClass) var vSize
     var epCols: [GridItem] { Array(repeating: GridItem(.flexible(), spacing: 8), count: vSize == .compact ? 5 : (hSize == .compact ? 3 : 5)) }
 
     var flat: [Episode] { seasons.keys.sorted().flatMap { seasons[$0] ?? [] } }
+
+    /// Same behavior as Android: when a saved position exists, ask before resuming.
+    func askOrStart(_ reqs: [PlayReq], _ idx: Int) {
+        let pos = reqs[idx].startSec
+        if pos > 5 { askResume = (reqs, idx, pos) } else { start(reqs, idx) }
+    }
 
     func start(_ reqs: [PlayReq], _ idx: Int) {
         pm.wrappedValue.dismiss()
@@ -26,7 +33,7 @@ struct DetailView: View {
         var q = all.map { x in PlayReq(url: api.episodeUrl(x.id, x.ext), title: "\(item.name) S\(x.season)E\(x.num)", key: "ep:" + x.id, live: false, icon: item.icon) }
         let sv = st.resumePos("ep:" + all[idx].id)
         if sv > 0 { q[idx].startSec = sv }
-        start(q, idx)
+        askOrStart(q, idx)
     }
 
     var body: some View {
@@ -47,10 +54,10 @@ struct DetailView: View {
                         Button {
                             var r = PlayReq(url: api.movieUrl(item.id, ext.isEmpty ? item.ext : ext), title: item.name, key: key, live: false, icon: item.icon)
                             if let s = saved { r.startSec = s.pos }
-                            start([r], 0)
+                            askOrStart([r], 0)
                         } label: {
                             Text(saved != nil ? "▶ " + tr("كمل من \(fmtTime(saved!.pos))", "Resume from \(fmtTime(saved!.pos))") : "▶ " + tr("تشغيل", "Play"))
-                                .font(.headline).foregroundColor(.black).frame(maxWidth: .infinity).padding(12).background(Color.accent).cornerRadius(12)
+                                .font(.headline).foregroundColor(.white).frame(maxWidth: .infinity).padding(12).purple3D(12)
                         }
                     }
                     if item.kind == "series" {
@@ -64,7 +71,7 @@ struct DetailView: View {
                         if contIdx >= 0 {
                             Button { playEp(contIdx, all) } label: {
                                 Text("▶ " + tr("متابعة مشاهدة", "Continue watching"))
-                                    .font(.headline).foregroundColor(.black).frame(maxWidth: .infinity).padding(12).background(Color.accent).cornerRadius(12)
+                                    .font(.headline).foregroundColor(.white).frame(maxWidth: .infinity).padding(12).purple3D(12)
                             }
                         }
                         ScrollViewReader { proxy in
@@ -89,6 +96,12 @@ struct DetailView: View {
                     }
                 }.padding(16)
             }
+        }
+        .alert(isPresented: Binding(get: { askResume != nil }, set: { if !$0 { askResume = nil } })) {
+            let a = askResume
+            return Alert(title: Text(tr("كنت واقف عند \(fmtTime(a?.pos ?? 0))", "You stopped at \(fmtTime(a?.pos ?? 0))")),
+                primaryButton: .default(Text(tr("تابع المشاهدة", "Resume"))) { if let a = a { start(a.reqs, a.idx) } },
+                secondaryButton: .default(Text(tr("شاهد من البداية", "Start over"))) { if var a = a { a.reqs[a.idx].startSec = 0; start(a.reqs, a.idx) } })
         }
         .task {
             guard let api = st.api else { return }
