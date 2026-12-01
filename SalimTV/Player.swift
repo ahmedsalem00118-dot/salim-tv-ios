@@ -179,19 +179,19 @@ struct PlayerScreen: View {
     @State private var aspect = UserDefaults.standard.integer(forKey: "resize")
     @State private var flash: String? = nil
 
-    // Show the bars and hide them again after 5 seconds without a touch.
+    // Show the bars and hide them again after 10 seconds without a touch.
     func poke() {
         controls = true
         hideTask?.cancel()
         hideTask = Task {
-            try? await Task.sleep(nanoseconds: 5_000_000_000)
+            try? await Task.sleep(nanoseconds: 10_000_000_000)
             if !Task.isCancelled { await MainActor.run { controls = false } }
         }
     }
-    // Tap rule: bar visible -> hide it; bar hidden -> toggle play, and when that pauses show the bar again.
+    // Tap rule: bar visible -> hide it; bar hidden -> show it only. Play/pause lives on the bar button.
     func screenTap() {
         if controls { controls = false; hideTask?.cancel() }
-        else { let was = model.isPlayingNow; model.togglePlay(); if was { poke() } }
+        else { poke() }
     }
     func say(_ t: String) { flash = t; Task { try? await Task.sleep(nanoseconds: 2_000_000_000); await MainActor.run { if flash == t { flash = nil } } } }
     func cycleAspect() {
