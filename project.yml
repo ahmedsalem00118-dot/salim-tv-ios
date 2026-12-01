@@ -30,6 +30,6 @@ targets:
         UIApplicationSupportsIndirectInputEvents: true
         LSRequiresIPhoneOS: true
         CFBundleShortVersionString: "1.12"
-        CFBundleVersion: "11"
+        CFBundleVersion: "12"
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
