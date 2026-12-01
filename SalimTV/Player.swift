@@ -178,6 +178,14 @@ struct PlayerScreen: View {
     @State private var hideTask: Task<Void, Never>? = nil
     @State private var aspect = UserDefaults.standard.integer(forKey: "resize")
     @State private var flash: String? = nil
+    @State private var playing = true
+    @State private var locked = false
+    @State private var lockHint = false
+    @State private var edgeVol: Double = -1
+    @State private var edgeBri: Double = -1
+    @State private var dragLast: CGFloat = 0
+    @State private var dragRight = false
+    private let tick = Timer.publish(every: 0.5, on: .main, in: .common).autoconnect()
 
     // Show the bars and hide them again after 10 seconds without a touch.
     func poke() {
@@ -190,8 +198,22 @@ struct PlayerScreen: View {
     }
     // Tap rule: bar visible -> hide it; bar hidden -> show it only. Play/pause lives on the bar button.
     func screenTap() {
-        if controls { controls = false; hideTask?.cancel() }
+        if locked { lockHint = true; Task { try? await Task.sleep(nanoseconds: 2_500_000_000); await MainActor.run { lockHint = false } } }
+        else if controls { controls = false; hideTask?.cancel() }
         else { poke() }
+    }
+    func bumpVol(_ v: Double) { edgeVol = v; Task { try? await Task.sleep(nanoseconds: 1_200_000_000); await MainActor.run { if edgeVol == v { edgeVol = -1 } } } }
+    func bumpBri(_ v: Double) { edgeBri = v; Task { try? await Task.sleep(nanoseconds: 1_200_000_000); await MainActor.run { if edgeBri == v { edgeBri = -1 } } } }
+    func adjustVolume(_ d: Double) {
+        let cur: Double = model.useVLC ? Double(model.vlc.player.volume) / 100.0 : Double(model.player.volume)
+        let nv = min(1, max(0, cur + d))
+        if model.useVLC { model.vlc.player.volume = Int32(nv * 100) } else { model.player.volume = Float(nv) }
+        say(tr("الصوت ", "Volume ") + "\(Int(nv * 100))%"); bumpVol(nv)
+    }
+    func adjustBrightness(_ d: Double) {
+        let nv = min(1, max(0.02, Double(UIScreen.main.brightness) + d))
+        UIScreen.main.brightness = CGFloat(nv)
+        say(tr("السطوع ", "Brightness ") + "\(Int(nv * 100))%"); bumpBri(nv)
     }
     func say(_ t: String) { flash = t; Task { try? await Task.sleep(nanoseconds: 2_000_000_000); await MainActor.run { if flash == t { flash = nil } } } }
     func cycleAspect() {
@@ -211,6 +233,7 @@ struct PlayerScreen: View {
     func go(_ i: Int) { guard i >= 0 && i < queue.count else { return }; index = i; model.load(queue[i]) }
 
     var body: some View {
+        GeometryReader { geo in
         ZStack(alignment: .top) {
             Color.black.ignoresSafeArea()
             if model.useVLC {
@@ -238,10 +261,38 @@ struct PlayerScreen: View {
                 Button { model.stop(); pm.wrappedValue.dismiss() } label: {
                     Text("✕").font(.system(size: 18, weight: .bold)).foregroundColor(.white).padding(10).background(Color.black.opacity(0.6)).clipShape(Circle())
                 }
+                GlassOrb(size: 40, action: { locked = true; controls = false; hideTask?.cancel(); lockHint = false }) {
+                    Text("🔒").font(.system(size: 15))
+                }
                 Spacer()
             }.padding(.horizontal, 12).padding(.top, 8)
-            .opacity(controls ? 1 : 0).allowsHitTesting(controls)
+            .opacity(controls && !locked ? 1 : 0).allowsHitTesting(controls && !locked)
             .animation(.easeInOut(duration: 0.15), value: controls)
+            // Center glass controls: -10 / play-pause / +10, appear and hide with the bar
+            HStack(spacing: 18) {
+                if !req.live { GlassOrb(size: 52, action: { model.jumpBy(-10); poke() }) { Text("⏪ 10").font(.system(size: 13, weight: .bold)).foregroundColor(.white) } }
+                GlassOrb(size: 74, action: { model.togglePlay(); poke() }) { Text(playing ? "⏸" : "▶").font(.system(size: 28, weight: .bold)).foregroundColor(.white) }
+                if !req.live { GlassOrb(size: 52, action: { model.jumpBy(10); poke() }) { Text("10 ⏩").font(.system(size: 13, weight: .bold)).foregroundColor(.white) } }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .opacity(controls && !locked ? 1 : 0).allowsHitTesting(controls && !locked)
+            .animation(.easeInOut(duration: 0.15), value: controls)
+            // Locked: only the unlock orb shows on tap
+            if locked && lockHint {
+                GlassOrb(size: 56, action: { locked = false; lockHint = false; poke() }) {
+                    Text("🔓").font(.system(size: 22))
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading).padding(.leading, 24)
+            }
+            // Edge bars: right = volume (purple), left = brightness (gold)
+            if edgeVol >= 0 {
+                EdgeBar(frac: edgeVol, gold: false)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing).padding(.trailing, 6).allowsHitTesting(false)
+            }
+            if edgeBri >= 0 {
+                EdgeBar(frac: edgeBri, gold: true)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading).padding(.leading, 6).allowsHitTesting(false)
+            }
             if let f = flash {
                 Text(f).foregroundColor(.white).font(.system(size: 18, weight: .semibold)).padding(12)
                     .background(Color.black.opacity(0.7)).cornerRadius(10).frame(maxHeight: .infinity, alignment: .top).padding(.top, 70).allowsHitTesting(false)
@@ -251,8 +302,16 @@ struct PlayerScreen: View {
                 PurpleBar(model: model, title: req.title, live: req.live, showPrev: queue.count > 1 && index > 0, showNext: queue.count > 1 && index < queue.count - 1, isEp: isEp,
                           onPrev: { go(index - 1) }, onNext: { go(index + 1) }, onFit: { cycleAspect() }, onRotate: { rotateScreen(); poke() }, onMsg: { say($0) }, poke: poke)
             }
-            .opacity(controls ? 1 : 0).allowsHitTesting(controls)
+            .opacity(controls && !locked ? 1 : 0).allowsHitTesting(controls && !locked)
             .animation(.easeInOut(duration: 0.15), value: controls)
+        }
+        .gesture(DragGesture(minimumDistance: 12).onChanged { v in
+            if dragLast == 0 { dragRight = v.startLocation.x > geo.size.width / 2 }
+            let d = Double(dragLast - v.translation.height) / Double(geo.size.height) * 1.2
+            dragLast = v.translation.height
+            if abs(d) > 0.001 { if dragRight { adjustVolume(d) } else { adjustBrightness(d) } }
+        }.onEnded { _ in dragLast = 0 })
+        .onReceive(tick) { _ in playing = model.isPlayingNow }
         }
         .onAppear {
             poke()

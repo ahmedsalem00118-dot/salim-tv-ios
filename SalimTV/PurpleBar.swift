@@ -64,6 +64,37 @@ extension PlayerModel {
     }
 }
 
+
+struct GlassOrb<Content: View>: View {
+    var size: CGFloat
+    let action: () -> Void
+    @ViewBuilder let content: Content
+    var body: some View {
+        Button(action: action) {
+            ZStack {
+                Circle().fill(LinearGradient(colors: [Color(red: 176/255, green: 136/255, blue: 1).opacity(0.32), Color(red: 64/255, green: 31/255, blue: 168/255).opacity(0.32)], startPoint: .top, endPoint: .bottom))
+                Circle().fill(LinearGradient(colors: [Color.white.opacity(0.26), Color.white.opacity(0)], startPoint: .top, endPoint: .center)).padding(4)
+                Circle().stroke(LinearGradient(colors: [Color.white.opacity(0.8), Color(red: 40/255, green: 24/255, blue: 112/255).opacity(0.35)], startPoint: .top, endPoint: .bottom), lineWidth: 1.5)
+                content
+            }.frame(width: size, height: size).shadow(color: Color.black.opacity(0.35), radius: 4, y: 3)
+        }.buttonStyle(.plain)
+    }
+}
+
+struct EdgeBar: View {
+    var frac: Double
+    var gold: Bool
+    var body: some View {
+        ZStack(alignment: .bottom) {
+            Capsule().fill(Color.black.opacity(0.35))
+            Capsule().fill(LinearGradient(colors: gold ? [Color(red: 1, green: 0.91, blue: 0.66), Color(red: 1, green: 0.73, blue: 0.24)] : [Color(red: 0.85, green: 0.72, blue: 1), Color(red: 0.54, green: 0.36, blue: 0.94)], startPoint: .top, endPoint: .bottom))
+                .frame(height: 150 * CGFloat(min(1, max(0, frac))))
+        }
+        .frame(width: 8, height: 150)
+        .overlay(Capsule().stroke(Color.white.opacity(0.45), lineWidth: 1))
+    }
+}
+
 struct PBarButton: View {
     var label: String? = nil
     var round = false
@@ -169,9 +200,6 @@ struct PurpleBar: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
                     if showPrev { PBarButton(label: isEp ? tr("⏮ السابقة", "⏮ Prev") : "⏮", action: { onPrev() }) }
-                    if !live { PBarButton(label: "⏪ 10", action: { model.jumpBy(-10); poke() }) }
-                    PBarButton(label: playing ? "⏸" : "▶", action: { model.togglePlay(); poke() })
-                    if !live { PBarButton(label: "10 ⏩", action: { model.jumpBy(10); poke() }) }
                     if showNext { PBarButton(label: isEp ? tr("التالية ⏭", "Next ⏭") : "⏭", action: { onNext() }) }
                     PBarButton(round: true, action: { onFit() }, content: AnyView(FitIcon()))
                     PBarButton(label: tr("صوت", "Audio"), action: {
