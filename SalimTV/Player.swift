@@ -269,11 +269,14 @@ struct PlayerScreen: View {
             .opacity(controls && !locked ? 1 : 0).allowsHitTesting(controls && !locked)
             .animation(.easeInOut(duration: 0.15), value: controls)
             // Center glass controls: -10 / play-pause / +10, appear and hide with the bar
-            HStack(spacing: 18) {
+            HStack {
                 if !req.live { GlassOrb(size: 52, action: { model.jumpBy(-10); poke() }) { Text("⏪ 10").font(.system(size: 13, weight: .bold)).foregroundColor(.white) } }
+                Spacer()
                 GlassOrb(size: 74, action: { model.togglePlay(); poke() }) { Text(playing ? "⏸" : "▶").font(.system(size: 28, weight: .bold)).foregroundColor(.white) }
+                Spacer()
                 if !req.live { GlassOrb(size: 52, action: { model.jumpBy(10); poke() }) { Text("10 ⏩").font(.system(size: 13, weight: .bold)).foregroundColor(.white) } }
             }
+            .padding(.horizontal, 56)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .opacity(controls && !locked ? 1 : 0).allowsHitTesting(controls && !locked)
             .animation(.easeInOut(duration: 0.15), value: controls)

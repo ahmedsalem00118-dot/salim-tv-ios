@@ -199,9 +199,19 @@ struct PurpleBar: View {
                 HStack(spacing: 8) {
                     Text(fmt(pos)).font(.system(size: 11, design: .monospaced)).foregroundColor(.white)
                     GeometryReader { g in
+                        let frac = CGFloat(dur > 0 ? min(1, pos / dur) : 0)
+                        let w = g.size.width * frac
                         ZStack(alignment: .leading) {
-                            Capsule().fill(Color.white.opacity(0.3)).frame(height: 10)
-                            Capsule().fill(Color(red: 232/255, green: 193/255, blue: 74/255)).frame(width: g.size.width * CGFloat(dur > 0 ? min(1, pos / dur) : 0), height: 10)
+                            Capsule().fill(Color(red: 26/255, green: 11/255, blue: 56/255)).frame(height: 14)
+                            Capsule().fill(LinearGradient(colors: [Color.black.opacity(0.5), Color.clear], startPoint: .top, endPoint: .bottom)).frame(height: 14)
+                            Capsule().fill(LinearGradient(colors: [Color.white.opacity(0.16), Color.clear], startPoint: .bottom, endPoint: .top)).frame(height: 14)
+                            Capsule().fill(LinearGradient(colors: [Color(red: 126/255, green: 84/255, blue: 216/255), Color(red: 69/255, green: 37/255, blue: 154/255)], startPoint: .top, endPoint: .bottom)).frame(width: w, height: 14)
+                            Capsule().fill(LinearGradient(colors: [Color.white.opacity(0.35), Color.clear], startPoint: .top, endPoint: .bottom)).frame(width: max(w - 8, 0), height: 5).padding(.leading, 4).offset(y: 1)
+                            Circle().fill(LinearGradient(colors: [Color(red: 176/255, green: 140/255, blue: 255/255), Color(red: 91/255, green: 46/255, blue: 166/255)], startPoint: .top, endPoint: .bottom))
+                                .overlay(Circle().stroke(Color.white.opacity(0.8), lineWidth: 1.5))
+                                .shadow(color: .black.opacity(0.5), radius: 2, x: 0, y: 1)
+                                .frame(width: 15, height: 15)
+                                .offset(x: max(w - 7.5, 0))
                         }
                         .frame(maxHeight: .infinity)
                         .contentShape(Rectangle())

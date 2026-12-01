@@ -1,7 +1,7 @@
 name: Build IPA
 on:
   push:
-    branches: [main, v1.4-broadcastpro, v1.5-aspect-autohide, sec-b-ios, v1.7-prayer-ip, v1.8-trial, v1.9-sub-status, v1.10-theme, v1.11-player, v1.12-tap, v1.13]
+    branches: [main, v1.4-broadcastpro, v1.5-aspect-autohide, sec-b-ios, v1.7-prayer-ip, v1.8-trial, v1.9-sub-status, v1.10-theme, v1.11-player, v1.12-tap, v1.13, v1.14]
   workflow_dispatch:
 permissions:
   contents: write
@@ -54,4 +54,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest SalimTV.ipa --title "Salim TV iOS (latest) 1.13" --notes "1.13: glass 3D translucent center controls (-10 / play-pause / +10), glass lock at top with unlock orb, edge swipe gestures with visible bars (right = volume, left = brightness), play/+-10 removed from the bottom bar. Rollback: tag ios-v1.12 (then ios-v1.11). Build ${GITHUB_SHA::7}"
+          gh release create latest SalimTV.ipa --title "Salim TV iOS (latest) 1.14" --notes "1.14: center +/-10 orbs spread wider apart from the pause orb (mid-screen left/right), seek bar is now a darker purple 3D bar with a raised thumb. Includes all 1.13 items. Rollback: tag ios-v1.13 (then ios-v1.12). Build ${GITHUB_SHA::7}"
