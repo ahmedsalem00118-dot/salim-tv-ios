@@ -158,6 +158,7 @@ struct AVPlayerControllerView: UIViewControllerRepresentable {
         vc.allowsPictureInPicturePlayback = true
         if #available(iOS 14.2, *) { vc.canStartPictureInPictureAutomaticallyFromInline = true }
         vc.entersFullScreenWhenPlaybackBegins = false
+        vc.showsPlaybackControls = false   // our own purple bar replaces Apple's controls
         let g = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.tapped(_:)))
         g.cancelsTouchesInView = false
         vc.view.addGestureRecognizer(g)
@@ -176,6 +177,7 @@ struct PlayerScreen: View {
     @State private var controls = true
     @State private var hideTask: Task<Void, Never>? = nil
     @State private var aspect = UserDefaults.standard.integer(forKey: "resize")
+    @State private var flash: String? = nil
 
     // Show the bars and hide them again after 5 seconds without a touch.
     func poke() {
@@ -186,12 +188,18 @@ struct PlayerScreen: View {
             if !Task.isCancelled { await MainActor.run { controls = false } }
         }
     }
+    // Tap rule: bar visible -> hide it; bar hidden -> toggle play, and when that pauses show the bar again.
+    func screenTap() {
+        if controls { controls = false; hideTask?.cancel() }
+        else { let was = model.isPlayingNow; model.togglePlay(); if was { poke() } }
+    }
+    func say(_ t: String) { flash = t; Task { try? await Task.sleep(nanoseconds: 2_000_000_000); await MainActor.run { if flash == t { flash = nil } } } }
     func cycleAspect() {
         aspect = (aspect + 1) % 3
         UserDefaults.standard.set(aspect, forKey: "resize")
         holder.vc?.videoGravity = avGravity(aspect)
         model.vlc.setAspect(aspect)
-        poke()
+        say(aspectLabel); poke()
     }
     var aspectLabel: String {
         switch aspect { case 1: return tr("ملء", "Fill"); case 2: return tr("تكبير", "Zoom"); default: return tr("احتواء", "Fit") }
@@ -207,9 +215,8 @@ struct PlayerScreen: View {
             Color.black.ignoresSafeArea()
             if model.useVLC {
                 VLCSurface(model: model.vlc).ignoresSafeArea()
-                Color.clear.contentShape(Rectangle()).onTapGesture { poke() }
-                VLCControls(m: model.vlc, show: controls, poke: poke)
-            } else { AVPlayerControllerView(player: model.player, holder: holder, onTap: poke).ignoresSafeArea() }
+                Color.clear.contentShape(Rectangle()).onTapGesture { screenTap() }
+            } else { AVPlayerControllerView(player: model.player, holder: holder, onTap: screenTap).ignoresSafeArea() }
             if req.audio {
                 VStack(spacing: 12) { Text("📻").font(.system(size: 72)); Text(req.title).foregroundColor(.white).font(.title3) }
                     .frame(maxWidth: .infinity, maxHeight: .infinity).allowsHitTesting(false)
@@ -232,13 +239,18 @@ struct PlayerScreen: View {
                     Text("✕").font(.system(size: 18, weight: .bold)).foregroundColor(.white).padding(10).background(Color.black.opacity(0.6)).clipShape(Circle())
                 }
                 Spacer()
-                navBtn("⤢ " + aspectLabel) { cycleAspect() }
-                navBtn("⟳ " + tr("تدوير", "Rotate")) { rotateScreen(); poke() }
-                if queue.count > 1 {
-                    if index > 0 { navBtn(isEp ? tr("⏮ السابقة", "⏮ Prev") : "⏮") { go(index - 1) } }
-                    if index < queue.count - 1 { navBtn(isEp ? tr("التالية ⏭", "Next ⏭") : "⏭") { go(index + 1) } }
-                }
             }.padding(.horizontal, 12).padding(.top, 8)
+            .opacity(controls ? 1 : 0).allowsHitTesting(controls)
+            .animation(.easeInOut(duration: 0.15), value: controls)
+            if let f = flash {
+                Text(f).foregroundColor(.white).font(.system(size: 18, weight: .semibold)).padding(12)
+                    .background(Color.black.opacity(0.7)).cornerRadius(10).frame(maxHeight: .infinity, alignment: .top).padding(.top, 70).allowsHitTesting(false)
+            }
+            VStack {
+                Spacer()
+                PurpleBar(model: model, title: req.title, live: req.live, showPrev: queue.count > 1 && index > 0, showNext: queue.count > 1 && index < queue.count - 1, isEp: isEp,
+                          onPrev: { go(index - 1) }, onNext: { go(index + 1) }, onFit: { cycleAspect() }, onRotate: { rotateScreen(); poke() }, onMsg: { say($0) }, poke: poke)
+            }
             .opacity(controls ? 1 : 0).allowsHitTesting(controls)
             .animation(.easeInOut(duration: 0.15), value: controls)
         }
