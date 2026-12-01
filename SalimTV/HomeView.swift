@@ -74,6 +74,19 @@ struct HomeView: View {
                             }
                         }.buttonStyle(.plain)
                     }
+                    let cont = st.resume
+                    Text(tr("متابعة المشاهدة", "Continue watching")).font(.headline).foregroundColor(.white)
+                    if cont.isEmpty {
+                        Text(tr("ابدأ المشاهدة واللي بتكمّله هيظهر هنا", "Start watching and what you're continuing will show up here")).font(.caption).foregroundColor(.gray)
+                    } else {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 10) { ForEach(cont, id: \.req.key) { r in
+                                Button { var q = r.req; q.startSec = r.pos; play = PlayRoute(queue: [q], index: 0) } label: {
+                                    Poster(item: Item(kind: "resume", id: r.req.key, name: r.req.title, icon: r.req.icon))
+                                }.buttonStyle(.plain).frame(width: 110)
+                            } }
+                        }
+                    }
                     let favs = st.favs.filter { !st.itemHidden($0) }
                     if !favs.isEmpty {
                         Text(tr("المفضلة", "Favorites")).font(.headline).foregroundColor(.white)

@@ -253,7 +253,7 @@ struct SectionView: View {
             await MainActor.run {
                 cats = c
                 if sel == nil {
-                    if !favList.isEmpty { sel = "__fav" } else if !contList.isEmpty { sel = "__cont" } else { sel = visibleCats.first?.id }
+                    if !contList.isEmpty { sel = "__cont" } else if !favList.isEmpty { sel = "__fav" } else { sel = visibleCats.first?.id }
                 }
             }
             if let s = sel, s != "__fav", s != "__cont" { await loadItems(s) }
