@@ -205,9 +205,9 @@ struct PlayerScreen: View {
     func bumpVol(_ v: Double) { edgeVol = v; Task { try? await Task.sleep(nanoseconds: 1_200_000_000); await MainActor.run { if edgeVol == v { edgeVol = -1 } } } }
     func bumpBri(_ v: Double) { edgeBri = v; Task { try? await Task.sleep(nanoseconds: 1_200_000_000); await MainActor.run { if edgeBri == v { edgeBri = -1 } } } }
     func adjustVolume(_ d: Double) {
-        let cur: Double = model.useVLC ? Double(model.vlc.player.volume) / 100.0 : Double(model.player.volume)
+        let cur: Double = model.useVLC ? Double(model.vlc.player.audio?.volume ?? 100) / 100.0 : Double(model.player.volume)
         let nv = min(1, max(0, cur + d))
-        if model.useVLC { model.vlc.player.volume = Int32(nv * 100) } else { model.player.volume = Float(nv) }
+        if model.useVLC { model.vlc.player.audio?.volume = Int32(nv * 100) } else { model.player.volume = Float(nv) }
         say(tr("الصوت ", "Volume ") + "\(Int(nv * 100))%"); bumpVol(nv)
     }
     func adjustBrightness(_ d: Double) {
