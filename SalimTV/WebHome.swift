@@ -199,11 +199,6 @@ struct WebHeader: View {
     var body: some View {
         HStack(spacing: 10) {
             WebLogo()
-            Button { if let u = URL(string: "https://github.com/ahmedsalem00118-dot/salim-tv-ios/releases/latest/download/SalimTV.ipa") { UIApplication.shared.open(u) } } label: {
-                Text(tr("تحديث", "Update")).font(.system(size: 11, weight: .bold)).foregroundColor(.white)
-                    .padding(.horizontal, 10).padding(.vertical, 6).background(Color.chip).clipShape(Capsule())
-                    .overlay(Capsule().stroke(Color.accent.opacity(0.25), lineWidth: 1))
-            }.buttonStyle(.plain)
             Spacer(minLength: 4)
             if let w = wx {
                 HStack(spacing: 6) {
