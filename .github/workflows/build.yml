@@ -25,6 +25,8 @@ jobs:
           mkdir -p /tmp/lt && cp scripts/license_test.swift /tmp/lt/main.swift
           swiftc -o /tmp/lt/lt /tmp/lt/main.swift SalimTV/LicenseCrypto.swift -framework Security
           /tmp/lt/lt
+      - name: Public line follows the latest release for forced updates
+        run: sed -i 's/channelTag = "ios-test"/channelTag = "latest"/' SalimTV/License.swift && grep -n channelTag SalimTV/License.swift | head -2
       - name: Install XcodeGen
         run: brew install xcodegen
       - name: Generate project
@@ -59,4 +61,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest SalimTV.ipa --title "Salim TV iOS (latest) 1.15" --notes "1.15: home now shows a Continue Watching row (short text when empty), and Movies/Series sections open on Continue Watching when nothing is picked. Rollback: tag ios-v1.14 (then ios-v1.13). Build ${GITHUB_SHA::7}"
+          gh release create latest SalimTV.ipa --title "Salim TV iOS (latest) 1.18" --notes "1.18: forced update (the admin panel can force a device or everyone to update; the app shows a must-update screen at start) and the app reports its version to the licence server. Download button next to the lock in the player, subtitle and audio-track and rotate buttons hidden (kept behind switches), smaller side-list text, accounts duplicate protection, spinner for search loading. Also includes 1.16 and 1.17: home search, content refresh button, faster section loading, cleaner home. Rollback: tag ios-v1.15 and release ios-v1.15 (IPA copy of the previous public 1.15). Build ${GITHUB_SHA::7}"
