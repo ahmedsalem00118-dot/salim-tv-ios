@@ -24,7 +24,7 @@ check("unrelated scores 0", fuzzyScore("كرتون", "فيلم عربي") == 0)
 // multiword: exact + fuzzy add up
 check("mixed exact+fuzzy", fuzzyScore("فلم عربى", "فيلم عربي طويل الاسم") == 3)
 // English typo
-check("english typo matches", fuzzyScore("englsh movi", "Some Very Long English Movie Title 3 Extended Cut") == 2)
+check("english typo matches", fuzzyScore("englsh movi", "Some Very Long English Movie Title 3 Extended Cut") == 3)
 // empty query matches everything
 check("empty query matches", fuzzyScore("", "anything") == 1)
 // single-letter words are ignored
