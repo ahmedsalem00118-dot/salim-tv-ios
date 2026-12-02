@@ -122,7 +122,7 @@ struct TrialBanner: View {
             }
         }
         .padding(.horizontal, 14).padding(.vertical, 8)
-        .background(lic.daysLeft <= 3 ? Color(red: 176/255, green: 58/255, blue: 46/255) : Color(red: 30/255, green: 95/255, blue: 168/255))
+        .background(lic.daysLeft <= 3 ? Color(red: 196/255, green: 105/255, blue: 93/255) : Color(red: 30/255, green: 95/255, blue: 168/255))
         .cornerRadius(12).padding(.horizontal, 12).padding(.top, 4)
     }
 }

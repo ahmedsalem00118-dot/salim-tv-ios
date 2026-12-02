@@ -1,7 +1,7 @@
 name: Build IPA
 on:
   push:
-    branches: [main, v1.4-broadcastpro, v1.5-aspect-autohide, sec-b-ios, v1.7-prayer-ip, v1.8-trial, v1.9-sub-status, v1.10-theme, v1.11-player, v1.12-tap, v1.13, v1.14, v1.15]
+    branches: [main, v1.4-broadcastpro, v1.5-aspect-autohide, sec-b-ios, v1.7-prayer-ip, v1.8-trial, v1.9-sub-status, v1.10-theme, v1.11-player, v1.12-tap, v1.13, v1.14, v1.15, v1.16]
   workflow_dispatch:
 permissions:
   contents: write
@@ -15,6 +15,11 @@ jobs:
           mkdir -p /tmp/pt && cp scripts/pin_test.swift /tmp/pt/main.swift
           swiftc -o /tmp/pt/pt /tmp/pt/main.swift SalimTV/SecretStore.swift -framework Security
           /tmp/pt/pt
+      - name: Fuzzy matching tests
+        run: |
+          mkdir -p /tmp/ft && cp scripts/fuzzy_test.swift /tmp/ft/main.swift
+          swiftc -o /tmp/ft/ft /tmp/ft/main.swift SalimTV/Fuzzy.swift
+          /tmp/ft/ft
       - name: License verify tests
         run: |
           mkdir -p /tmp/lt && cp scripts/license_test.swift /tmp/lt/main.swift

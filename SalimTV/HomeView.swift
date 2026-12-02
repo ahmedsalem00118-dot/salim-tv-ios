@@ -28,6 +28,7 @@ struct HomeView: View {
     @EnvironmentObject var st: AppState
     @Binding var play: PlayRoute?
     let goTab: (Int) -> Void
+    @State var showAdvisor = false
     @ObservedObject var liveIx = SectionIndexes.shared.get("live")
     @ObservedObject var vodIx = SectionIndexes.shared.get("vod")
     @ObservedObject var serIx = SectionIndexes.shared.get("series")
@@ -41,10 +42,10 @@ struct HomeView: View {
                     RadioMiniCard(play: $play) { goTab(4) }
                     PrayerCard()
                     let tiles: [(String, String, String, Color, Int, String)] = [
-                        ("📺", tr("مباشر", "Live TV"), "live", Color(red: 29/255, green: 111/255, blue: 224/255), 1, "sec:live"),
-                        ("🎬", tr("أفلام", "Movies"), "vod", Color(red: 217/255, green: 142/255, blue: 11/255), 2, "sec:vod"),
-                        ("🗂", tr("مسلسلات", "Series"), "series", Color(red: 139/255, green: 63/255, blue: 224/255), 3, "sec:series"),
-                        ("📻", tr("راديو", "Radio & Quran"), "radio", Color(red: 192/255, green: 57/255, blue: 43/255), 4, "sec:radio")]
+                        ("📺", tr("مباشر", "Live TV"), "live", Color.card, 1, "sec:live"),
+                        ("🎬", tr("أفلام", "Movies"), "vod", Color.card, 2, "sec:vod"),
+                        ("🗂", tr("مسلسلات", "Series"), "series", Color.card, 3, "sec:series"),
+                        ("📻", tr("راديو", "Radio & Quran"), "radio", Color.card, 4, "sec:radio")]
                     LazyVGrid(columns: UIDevice.current.userInterfaceIdiom == .pad ? [GridItem(.flexible()), GridItem(.flexible())] : [GridItem(.flexible())], spacing: 12) {
                         ForEach(tiles.filter { !st.hidden($0.5) }, id: \.2) { t in
                             Button { goTab(t.4) } label: {
@@ -64,11 +65,26 @@ struct HomeView: View {
                             }.buttonStyle(.plain)
                         }
                     }
+                    Button { showAdvisor = true } label: {
+                        HStack(spacing: 12) {
+                            Text("🎙").font(.system(size: 22)).frame(width: 44, height: 44).background(Color.white.opacity(0.2)).cornerRadius(12)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(tr("المستشار الذكي", "Smart advisor")).font(.system(size: 20, weight: .heavy)).foregroundColor(.white)
+                                Text(tr("اسأل عن فيلم أو مسلسل حتى لو الاسم مش مظبوط", "Ask for a movie or series, typos OK")).font(.caption).foregroundColor(.secText)
+                            }
+                            Spacer()
+                            Text("‹").font(.system(size: 22, weight: .bold)).foregroundColor(.accent)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading).padding(14)
+                        .background(LinearGradient(colors: [Color.accent.opacity(0.30), Color.card], startPoint: .topLeading, endPoint: .bottomTrailing)).cornerRadius(20)
+                        .overlay(RoundedRectangle(cornerRadius: 20).stroke(Color.accent, lineWidth: 1.5))
+                    }.buttonStyle(.plain)
+                    .sheet(isPresented: $showAdvisor) { AdvisorView(play: $play).environmentObject(st) }
                     HStack(alignment: .center, spacing: 12) {
                         if let a = st.acct { SubscriptionCard(a: a) }
                         Button { st.showAccounts = true } label: {
                             VStack(spacing: 3) {
-                                Text("+").font(.system(size: 24)).foregroundColor(.white).frame(width: 48, height: 48).background(Color(red: 20/255, green: 28/255, blue: 64/255)).clipShape(Circle())
+                                Text("+").font(.system(size: 24)).foregroundColor(.white).frame(width: 48, height: 48).background(Color.headerBtn).clipShape(Circle())
                                     .overlay(Circle().stroke(Color.white.opacity(0.2), lineWidth: 1))
                                 Text(tr("حسابات", "ADD")).font(.system(size: 10, weight: .bold)).foregroundColor(.gray)
                             }

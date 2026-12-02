@@ -1,0 +1,44 @@
+name: Build test IPA
+on:
+  push:
+    branches: [v1.16-test]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fuzzy matching tests
+        run: |
+          mkdir -p /tmp/ft && cp scripts/fuzzy_test.swift /tmp/ft/main.swift
+          swiftc -o /tmp/ft/ft /tmp/ft/main.swift SalimTV/Fuzzy.swift
+          /tmp/ft/ft
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate project
+        run: xcodegen generate
+      - name: Pods
+        run: pod install
+      - name: Build (unsigned)
+        shell: bash
+        run: |
+          set -o pipefail
+          xcodebuild -workspace SalimTV.xcworkspace -scheme SalimTV -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            clean build 2>&1 | grep -E 'error:|BUILD|\*\*' | head -80
+      - name: Package IPA
+        run: |
+          codesign --force --deep --sign - --timestamp=none build/Build/Products/Release-iphoneos/SalimTV.app
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/SalimTV.app Payload/
+          zip -qry SalimTV-test.ipa Payload
+          ls -la SalimTV-test.ipa
+      - name: Publish test release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete ios-test --yes --cleanup-tag || true
+          gh release create ios-test SalimTV-test.ipa --prerelease --title "Salim TV iOS Test (1.16 test)" --notes "version: 1.16 - Test build, NOT the published release. Adds smart advisor (fuzzy keyword matching), cappuccino palette matching the web app, and VLC volume boost x1/x1.5/x2. Rollback: tag ios-v1.15. Build ${GITHUB_SHA::7}"

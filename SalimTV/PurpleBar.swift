@@ -72,9 +72,9 @@ struct GlassOrb<Content: View>: View {
     var body: some View {
         Button(action: action) {
             ZStack {
-                Circle().fill(LinearGradient(colors: [Color(red: 176/255, green: 136/255, blue: 1).opacity(0.32), Color(red: 64/255, green: 31/255, blue: 168/255).opacity(0.32)], startPoint: .top, endPoint: .bottom))
+                Circle().fill(LinearGradient(colors: [Color.purpleTop.opacity(0.32), Color.purpleBot.opacity(0.32)], startPoint: .top, endPoint: .bottom))
                 Circle().fill(LinearGradient(colors: [Color.white.opacity(0.26), Color.white.opacity(0)], startPoint: .top, endPoint: .center)).padding(4)
-                Circle().stroke(LinearGradient(colors: [Color.white.opacity(0.8), Color(red: 40/255, green: 24/255, blue: 112/255).opacity(0.35)], startPoint: .top, endPoint: .bottom), lineWidth: 1.5)
+                Circle().stroke(LinearGradient(colors: [Color.white.opacity(0.8), Color.purpleEdge.opacity(0.35)], startPoint: .top, endPoint: .bottom), lineWidth: 1.5)
                 content
             }.frame(width: size, height: size).shadow(color: Color.black.opacity(0.35), radius: 4, y: 3)
         }.buttonStyle(.plain)
@@ -87,7 +87,7 @@ struct EdgeBar: View {
     var body: some View {
         ZStack(alignment: .bottom) {
             Capsule().fill(Color.black.opacity(0.35))
-            Capsule().fill(LinearGradient(colors: gold ? [Color(red: 1, green: 0.91, blue: 0.66), Color(red: 1, green: 0.73, blue: 0.24)] : [Color(red: 0.85, green: 0.72, blue: 1), Color(red: 0.54, green: 0.36, blue: 0.94)], startPoint: .top, endPoint: .bottom))
+            Capsule().fill(LinearGradient(colors: gold ? [Color(red: 1, green: 0.91, blue: 0.66), Color(red: 1, green: 0.73, blue: 0.24)] : [Color.seekPlayed, Color.accent], startPoint: .top, endPoint: .bottom))
                 .frame(height: 150 * CGFloat(min(1, max(0, frac))))
         }
         .frame(width: 8, height: 150)
@@ -202,12 +202,12 @@ struct PurpleBar: View {
                         let frac = CGFloat(dur > 0 ? min(1, pos / dur) : 0)
                         let w = g.size.width * frac
                         ZStack(alignment: .leading) {
-                            Capsule().fill(Color(red: 26/255, green: 11/255, blue: 56/255)).frame(height: 14)
+                            Capsule().fill(Color.seekTrack).frame(height: 14)
                             Capsule().fill(LinearGradient(colors: [Color.black.opacity(0.5), Color.clear], startPoint: .top, endPoint: .bottom)).frame(height: 14)
                             Capsule().fill(LinearGradient(colors: [Color.white.opacity(0.16), Color.clear], startPoint: .bottom, endPoint: .top)).frame(height: 14)
-                            Capsule().fill(LinearGradient(colors: [Color(red: 126/255, green: 84/255, blue: 216/255), Color(red: 69/255, green: 37/255, blue: 154/255)], startPoint: .top, endPoint: .bottom)).frame(width: w, height: 14)
+                            Capsule().fill(LinearGradient(colors: [Color.seekPlayed, Color(red: 217/255, green: 176/255, blue: 131/255)], startPoint: .top, endPoint: .bottom)).frame(width: w, height: 14)
                             Capsule().fill(LinearGradient(colors: [Color.white.opacity(0.35), Color.clear], startPoint: .top, endPoint: .bottom)).frame(width: max(w - 8, 0), height: 5).padding(.leading, 4).offset(y: 1)
-                            Circle().fill(LinearGradient(colors: [Color(red: 176/255, green: 140/255, blue: 255/255), Color(red: 91/255, green: 46/255, blue: 166/255)], startPoint: .top, endPoint: .bottom))
+                            Circle().fill(LinearGradient(colors: [Color.white, Color(red: 255/255, green: 243/255, blue: 230/255)], startPoint: .top, endPoint: .bottom))
                                 .overlay(Circle().stroke(Color.white.opacity(0.8), lineWidth: 1.5))
                                 .shadow(color: .black.opacity(0.5), radius: 2, x: 0, y: 1)
                                 .frame(width: 15, height: 15)
@@ -236,6 +236,11 @@ struct PurpleBar: View {
                     PBarButton(label: tr("صوت", "Audio"), action: {
                         onMsg(model.cycleAudio().map { tr("الصوت: ", "Audio: ") + $0 } ?? tr("لا يوجد صوت آخر", "No other audio")); poke()
                     })
+                    if model.useVLC {
+                        PBarButton(label: tr("صوت ", "Vol ") + model.boostLabel, action: {
+                            onMsg(model.cycleBoost()); poke()
+                        })
+                    }
                     PBarButton(round: true, action: {
                         if let r = model.cycleSubs() { onMsg(r.isEmpty ? tr("الترجمة: إيقاف", "Subtitles: off") : tr("الترجمة: ", "Subtitles: ") + r) } else { onMsg(tr("لا توجد ترجمة", "No subtitles")) }
                         poke()
@@ -247,7 +252,7 @@ struct PurpleBar: View {
             }
         }
         .padding(.horizontal, 10).padding(.top, 8).padding(.bottom, 14)
-        .background(LinearGradient(colors: [Color(red: 74/255, green: 45/255, blue: 150/255), Color(red: 28/255, green: 15/255, blue: 69/255)], startPoint: .top, endPoint: .bottom))
+        .background(LinearGradient(colors: [Color.card, Color.glassBot], startPoint: .top, endPoint: .bottom))
         .onReceive(tick) { _ in
             playing = model.isPlayingNow
             if !dragging { pos = model.posSec }
@@ -278,6 +283,6 @@ struct SleepPicker: View {
                 Button { done(Int(txt.filter { $0.isNumber }.prefix(4)) ?? 0) } label: { Text(tr("تشغيل", "Start")).foregroundColor(.white).frame(minWidth: 80, minHeight: 36).purple3D(12) }.buttonStyle(.plain)
                 Button { done(0) } label: { Text(tr("إيقاف", "Off")).foregroundColor(.white).frame(minWidth: 80, minHeight: 36).purple3D(12) }.buttonStyle(.plain)
             }
-        }.padding(24).frame(maxWidth: .infinity, maxHeight: .infinity).background(Color(red: 28/255, green: 15/255, blue: 69/255).ignoresSafeArea())
+        }.padding(24).frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.glassBot.ignoresSafeArea())
     }
 }

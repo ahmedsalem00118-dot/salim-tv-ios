@@ -1,18 +1,26 @@
 import SwiftUI
 
 extension Color {
-    static let bg = Color(red: 11/255, green: 18/255, blue: 48/255)
-    static let card = Color(red: 15/255, green: 23/255, blue: 56/255)
-    static let chip = Color(red: 10/255, green: 15/255, blue: 38/255)
-    static let accent = Color(red: 139/255, green: 92/255, blue: 246/255)
-    static let purpleTop = Color(red: 155/255, green: 109/255, blue: 255/255)
-    static let purpleBot = Color(red: 109/255, green: 63/255, blue: 224/255)
-    static let purpleEdge = Color(red: 44/255, green: 22/255, blue: 112/255)
+    // Cappuccino palette (matches web v23.1 and Android 2.25)
+    static let bg = Color(red: 53/255, green: 41/255, blue: 35/255)          // #352923
+    static let card = Color(red: 58/255, green: 44/255, blue: 38/255)        // #3A2C26
+    static let chip = Color(red: 49/255, green: 38/255, blue: 32/255)        // #312620
+    static let accent = Color(red: 191/255, green: 147/255, blue: 102/255)   // #BF9366
+    static let purpleTop = Color(red: 201/255, green: 164/255, blue: 128/255)  // #C9A480 (was purple; name kept for shared modifiers)
+    static let purpleBot = Color(red: 176/255, green: 134/255, blue: 90/255)   // #B0865A
+    static let purpleEdge = Color(red: 71/255, green: 54/255, blue: 46/255)    // #47362E
+    static let headerBtn = Color(red: 62/255, green: 48/255, blue: 41/255)   // #3E3029
+    static let glassBot = Color(red: 43/255, green: 33/255, blue: 28/255)    // #2B211C
+    static let panelTitle = Color(red: 209/255, green: 177/255, blue: 146/255) // #D1B192
+    static let muted = Color(red: 204/255, green: 170/255, blue: 135/255)    // #CCAA87
+    static let secText = Color(red: 156/255, green: 147/255, blue: 139/255)  // #9C938B
     static let neonBlue = Color(red: 45/255, green: 156/255, blue: 255/255)
-    static let neonRed = Color(red: 255/255, green: 59/255, blue: 92/255)
+    static let neonRed = Color(red: 199/255, green: 107/255, blue: 119/255)  // #C76B77 dusty rose
     static let neonGreen = Color(red: 57/255, green: 255/255, blue: 136/255)
-    static let orange = Color(red: 255/255, green: 157/255, blue: 28/255)
-    static let orangeText = Color(red: 26/255, green: 18/255, blue: 0/255)
+    static let orange = Color(red: 193/255, green: 151/255, blue: 109/255)   // #C1976D (secondary)
+    static let orangeText = Color(red: 26/255, green: 18/255, blue: 0/255)   // #1A1200 text on accent
+    static let seekTrack = Color(red: 111/255, green: 90/255, blue: 75/255)  // #6F5A4B
+    static let seekPlayed = Color(red: 226/255, green: 185/255, blue: 138/255) // #E2B98A
 }
 
 struct NeonLogo: View {

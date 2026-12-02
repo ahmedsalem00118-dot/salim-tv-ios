@@ -8,6 +8,26 @@ final class PlayerModel: ObservableObject {
     @Published var failed = false
     @Published var useVLC = false
     @Published var reconnectMsg: String? = nil
+    // Volume boost (VLC path only): multiplies the slider volume, capped at 200%.
+    // AVPlayer cannot exceed 100% on iOS, so the boost button shows only for VLC.
+    @Published var boostIx = 0
+    let boostMults: [Double] = [1, 1.5, 2]
+    var baseVol: Double = 1
+    var boostLabel: String { let m = boostMults[boostIx]; return m == 1 ? "1x" : (m == 1.5 ? "1.5x" : "2x") }
+    func applyVolume() {
+        if useVLC { vlc.player.audio?.volume = Int32((baseVol * boostMults[boostIx] * 100).rounded()) }
+        else { player.volume = Float(baseVol) }
+    }
+    func cycleBoost() -> String {
+        boostIx = (boostIx + 1) % boostMults.count
+        applyVolume()
+        return tr("رفع الصوت: ", "Boost: ") + boostLabel
+    }
+    func nudgeVolume(_ d: Double) -> Double {
+        baseVol = min(1, max(0, baseVol + d))
+        applyVolume()
+        return baseVol
+    }
     private var reconnectCount = 0
     private var reconnectTask: Task<Void, Never>? = nil
     private var stableTask: Task<Void, Never>? = nil
@@ -52,6 +72,7 @@ final class PlayerModel: ObservableObject {
         saveNow()
         player.pause(); player.replaceCurrentItem(with: nil); vlc.stop()
         current = req; failed = false; useVLC = false
+        boostIx = 0
         gen += 1; attemptIx = 0
         let ext = (req.url as NSString).pathExtension.lowercased()
         let friendly = ["mp4", "m4v", "mov", "m3u8", "m3u", "mp3", "aac", "m4a"]
@@ -205,9 +226,14 @@ struct PlayerScreen: View {
     func bumpVol(_ v: Double) { edgeVol = v; Task { try? await Task.sleep(nanoseconds: 1_200_000_000); await MainActor.run { if edgeVol == v { edgeVol = -1 } } } }
     func bumpBri(_ v: Double) { edgeBri = v; Task { try? await Task.sleep(nanoseconds: 1_200_000_000); await MainActor.run { if edgeBri == v { edgeBri = -1 } } } }
     func adjustVolume(_ d: Double) {
-        let cur: Double = model.useVLC ? Double(model.vlc.player.audio?.volume ?? 100) / 100.0 : Double(model.player.volume)
-        let nv = min(1, max(0, cur + d))
-        if model.useVLC { model.vlc.player.audio?.volume = Int32(nv * 100) } else { model.player.volume = Float(nv) }
+        if !model.useVLC && model.boostIx == 0 {
+            // keep baseVol in sync with the current players before nudging
+            model.baseVol = Double(model.player.volume)
+        } else if model.useVLC {
+            let raw = Double(model.vlc.player.audio?.volume ?? 100) / 100.0
+            model.baseVol = min(1, raw / model.boostMults[model.boostIx])
+        }
+        let nv = model.nudgeVolume(d)
         say(tr("الصوت ", "Volume ") + "\(Int(nv * 100))%"); bumpVol(nv)
     }
     func adjustBrightness(_ d: Double) {

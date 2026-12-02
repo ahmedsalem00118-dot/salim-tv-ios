@@ -77,9 +77,9 @@ final class SectionIndexes {
 }
 
 extension Color {
-    static let panel = Color(red: 10/255, green: 15/255, blue: 38/255)
-    static let section = Color(red: 11/255, green: 18/255, blue: 48/255)
-    static let selCat = Color(red: 139/255, green: 92/255, blue: 246/255)
+    static let panel = Color.chip
+    static let section = Color.bg
+    static let selCat = Color.accent
 }
 
 struct SectionView: View {
@@ -191,11 +191,11 @@ struct SectionView: View {
                         Text(st.isLocked(hk) ? "🔓" : "🙈").font(.system(size: 14)).opacity(st.unlocked ? 1 : 0.4)
                     }.buttonStyle(.plain)
                 }
-            }.padding(8).background(Color(red: 20/255, green: 28/255, blue: 64/255)).cornerRadius(10)
+            }.padding(8).background(Color.headerBtn).cornerRadius(10)
             .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.white.opacity(0.12), lineWidth: 1)).padding(.horizontal, 6).padding(.top, 6)
             HStack { Text(kindLabel).font(.system(size: 11)).foregroundColor(.gray); Spacer()
                 Text(index.items.isEmpty ? "…" : fmtNum(index.items.count)).font(.system(size: 12, weight: .bold, design: .monospaced)).foregroundColor(.accent) }
-                .padding(.horizontal, 10).padding(.vertical, 6).background(Color(red: 10/255, green: 15/255, blue: 38/255)).cornerRadius(8).padding(.horizontal, 6)
+                .padding(.horizontal, 10).padding(.vertical, 6).background(Color.chip).cornerRadius(8).padding(.horizontal, 6)
             ScrollView {
                 LazyVStack(spacing: 0) {
                     sideRow("★ " + tr("المفضلة", "Favorites"), "\(favList.count)", sel == "__fav") { sel = "__fav" }

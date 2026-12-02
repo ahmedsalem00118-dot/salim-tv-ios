@@ -60,6 +60,18 @@ struct Api {
         }
     }
 
+    /// Duration in seconds from get_vod_info (0 when unknown), for the advisor's max_minutes filter.
+    func vodDurationSecs(_ id: String) async -> Int {
+        guard let d = try? await get("&action=get_vod_info&vod_id=\(id)"),
+              let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
+              let info = o["info"] as? [String: Any] else { return 0 }
+        if let s = Double(str(info["duration_secs"])), s > 0 { return Int(s) }
+        let t = str(info["duration"])  // "HH:MM:SS"
+        let p = t.split(separator: ":").compactMap { Int($0) }
+        if p.count == 3 { return p[0] * 3600 + p[1] * 60 + p[2] }
+        return 0
+    }
+
     func vodPlot(_ id: String) async -> (String, String) {
         guard let d = try? await get("&action=get_vod_info&vod_id=\(id)"),
               let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else { return ("", "") }

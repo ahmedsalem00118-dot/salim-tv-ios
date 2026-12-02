@@ -34,7 +34,7 @@ struct RadioView: View {
                 VStack(spacing: 8) {
                     SearchField(text: $q, placeholder: tr("ابحث في الراديو", "Search radio"))
                     ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 8) { ForEach(cats, id: \.self) { c in ChipView(text: radioCatName(c), selected: c == cat, accent: Color(red: 192/255, green: 57/255, blue: 43/255)) { cat = c } } }.padding(.horizontal, 12)
+                        HStack(spacing: 8) { ForEach(cats, id: \.self) { c in ChipView(text: radioCatName(c), selected: c == cat, accent: Color.accent) { cat = c } } }.padding(.horizontal, 12)
                     }
                     ScrollView {
                         LazyVStack(spacing: 8) {

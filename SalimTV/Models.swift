@@ -39,26 +39,7 @@ struct Station: Codable, Identifiable, Hashable {
 
 func tr(_ ar: String, _ en: String) -> String { AppState.shared.lang == "ar" ? ar : en }
 
-// Search normalization: lowercase, no diacritics/tatweel, alef/ya/ta-marbuta variants unified.
-func normSearch(_ t: String) -> String {
-    var out = ""
-    let folded = t.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil)
-    for ch in folded.unicodeScalars {
-        let v = ch.value
-        if v == 0x0640 || (v >= 0x064B && v <= 0x065F) || v == 0x0670 { continue }
-        switch ch {
-        case "أ", "إ", "آ", "ٱ": out.append("ا")
-        case "ى": out.append("ي")
-        case "ة": out.append("ه")
-        default: out.unicodeScalars.append(ch)
-        }
-    }
-    return out.trimmingCharacters(in: .whitespaces)
-}
-
-func isArabicName(_ s: String) -> Bool {
-    s.unicodeScalars.contains { $0.value >= 0x0600 && $0.value <= 0x06FF }
-}
+// normSearch / isArabicName / fuzzy matching live in Fuzzy.swift
 
 func arabicFirst(_ list: [Item]) -> [Item] {
     list.filter { isArabicName($0.name) } + list.filter { !isArabicName($0.name) }

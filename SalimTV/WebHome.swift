@@ -178,14 +178,14 @@ struct WebLogo: View {
     var body: some View {
         HStack(spacing: 10) {
             Text("▶").font(.system(size: 16, weight: .black)).foregroundColor(.accent)
-                .frame(width: 40, height: 40).background(Color(red: 16/255, green: 19/255, blue: 43/255)).cornerRadius(12)
-                .overlay(RoundedRectangle(cornerRadius: 12).stroke(LinearGradient(colors: [Color(red: 139/255, green: 92/255, blue: 246/255), .accent], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 2))
+                .frame(width: 40, height: 40).background(Color.headerBtn).cornerRadius(12)
+                .overlay(RoundedRectangle(cornerRadius: 12).stroke(LinearGradient(colors: [Color.purpleTop, .accent], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 2))
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 0) {
                     Text("SALIM").foregroundColor(.accent)
                     Text(" TV").foregroundColor(.white)
                 }.font(.system(size: 18, weight: .heavy))
-                Text("SMART TV EDITION").font(.system(size: 9)).tracking(1).foregroundColor(Color(red: 139/255, green: 146/255, blue: 165/255))
+                Text("SMART TV EDITION").font(.system(size: 9)).tracking(1).foregroundColor(Color.secText)
             }
         }
     }
@@ -206,7 +206,7 @@ struct WebHeader: View {
                         Text(tr("الرياض", "Riyadh")).font(.system(size: 9)).foregroundColor(.gray)
                     }
                 }
-                .padding(.horizontal, 12).padding(.vertical, 6).background(Color(red: 11/255, green: 18/255, blue: 38/255)).clipShape(Capsule())
+                .padding(.horizontal, 12).padding(.vertical, 6).background(Color.chip).clipShape(Capsule())
                 .overlay(Capsule().stroke(Color.accent.opacity(0.25), lineWidth: 1))
             }
             TimelineView(.periodic(from: Date(), by: 15)) { ctx in
