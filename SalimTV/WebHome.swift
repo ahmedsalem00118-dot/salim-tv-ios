@@ -229,7 +229,6 @@ struct WebHeader: View {
             }.buttonStyle(.plain)
         }
         }
-        }
         .task {
             while !Task.isCancelled {
                 wx = await Weather.get()
