@@ -26,7 +26,7 @@ jobs:
           swiftc -o /tmp/lt/lt /tmp/lt/main.swift SalimTV/LicenseCrypto.swift -framework Security
           /tmp/lt/lt
       - name: Public line follows the latest release for forced updates
-        run: sed -i 's/channelTag = "ios-test"/channelTag = "latest"/' SalimTV/License.swift && grep -n channelTag SalimTV/License.swift | head -2
+        run: perl -pi -e 's/channelTag = "ios-test"/channelTag = "latest"/' SalimTV/License.swift && grep -n 'channelTag =' SalimTV/License.swift
       - name: Install XcodeGen
         run: brew install xcodegen
       - name: Generate project
