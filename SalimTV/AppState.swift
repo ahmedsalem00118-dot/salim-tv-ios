@@ -47,7 +47,7 @@ final class AppState: ObservableObject {
 
     init() {
         lang = UserDefaults.standard.string(forKey: "lang") ?? "ar"
-        if let a = loadAccountsSecure() { accounts = a; saveAccounts() } // silent migration to Keychain
+        if let a = loadAccountsSecure() { var seen = Set<String>(); accounts = a.filter { seen.insert($0.id).inserted }; saveAccounts() } // silent migration to Keychain
         if !pass.isEmpty { setPass(pass) }
         if accounts.isEmpty && !server.isEmpty && !user.isEmpty {
             accounts = [Account(id: "a1", server: server, user: user, pass: pass)]

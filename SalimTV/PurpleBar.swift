@@ -161,24 +161,8 @@ struct PurpleBar: View {
     func fmt(_ s: Double) -> String { let t = Int(max(0, s)); return t >= 3600 ? String(format: "%d:%02d:%02d", t / 3600, (t % 3600) / 60, t % 60) : String(format: "%02d:%02d", t / 60, t % 60) }
 
     func startDownload() {
-        guard !live, let r = model.current, let u = URL(string: r.url) else { return }
-        onMsg(tr("بدأ التحميل", "Download started")); poke()
-        Task {
-            do {
-                let (tmp, _) = try await URLSession.shared.download(from: u)
-                let ext = u.pathExtension.isEmpty ? "mp4" : u.pathExtension
-                let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("Downloads")
-                try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-                let bad = CharacterSet(charactersIn: "/:\\?%*|\"<>").union(.newlines)
-                let nm = r.title.components(separatedBy: bad).joined(separator: " ")
-                let dst = dir.appendingPathComponent((nm.isEmpty ? "video" : nm) + "." + ext)
-                try? FileManager.default.removeItem(at: dst)
-                try FileManager.default.moveItem(at: tmp, to: dst)
-                await MainActor.run { onMsg(tr("تم التحميل في ملفات التطبيق", "Saved in the app files")) }
-            } catch {
-                await MainActor.run { onMsg(tr("تعذر التحميل", "Download failed")) }
-            }
-        }
+        guard !live, let r = model.current else { return }
+        downloadVideo(r, onMsg: onMsg); poke()
     }
 
     func setSleep(_ m: Int) {
@@ -233,21 +217,24 @@ struct PurpleBar: View {
                     if showPrev { PBarButton(label: isEp ? tr("⏮ السابقة", "⏮ Prev") : "⏮", action: { onPrev() }) }
                     if showNext { PBarButton(label: isEp ? tr("التالية ⏭", "Next ⏭") : "⏭", action: { onNext() }) }
                     PBarButton(round: true, action: { onFit() }, content: AnyView(FitIcon()))
-                    PBarButton(label: tr("صوت", "Audio"), action: {
-                        onMsg(model.cycleAudio().map { tr("الصوت: ", "Audio: ") + $0 } ?? tr("لا يوجد صوت آخر", "No other audio")); poke()
-                    })
+                    if UiFlags.showAudioTrackButton {
+                        PBarButton(label: tr("صوت", "Audio"), action: {
+                            onMsg(model.cycleAudio().map { tr("الصوت: ", "Audio: ") + $0 } ?? tr("لا يوجد صوت آخر", "No other audio")); poke()
+                        })
+                    }
                     if model.useVLC {
                         PBarButton(label: tr("صوت ", "Vol ") + model.boostLabel, action: {
                             onMsg(model.cycleBoost()); poke()
                         })
                     }
+                    if UiFlags.showSubtitleButton {
                     PBarButton(round: true, action: {
                         if let r = model.cycleSubs() { onMsg(r.isEmpty ? tr("الترجمة: إيقاف", "Subtitles: off") : tr("الترجمة: ", "Subtitles: ") + r) } else { onMsg(tr("لا توجد ترجمة", "No subtitles")) }
                         poke()
                     }, content: AnyView(CCIcon()))
+                    }
                     PBarButton(label: sleepMin > 0 ? "⏲ \(sleepMin)" : "⏲", round: sleepMin == 0, action: { sleepTxt = sleepMin > 0 ? "\(sleepMin)" : ""; sleepDlg = true; poke() })
-                    if !live { PBarButton(label: "⬇", round: true, action: { startDownload() }) }
-                    PBarButton(label: "⟳", round: true, action: { onRotate() })
+                    if UiFlags.showRotateButton { PBarButton(label: "⟳", round: true, action: { onRotate() }) }
                 }.padding(.bottom, 3)
             }
         }
@@ -284,5 +271,28 @@ struct SleepPicker: View {
                 Button { done(0) } label: { Text(tr("إيقاف", "Off")).foregroundColor(.white).frame(minWidth: 80, minHeight: 36).purple3D(12) }.buttonStyle(.plain)
             }
         }.padding(24).frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.glassBot.ignoresSafeArea())
+    }
+}
+
+
+/// Saves the playing video into the app files. Used by the download button next to the lock in the player.
+func downloadVideo(_ r: PlayReq, onMsg: @escaping (String) -> Void) {
+    guard !r.live, let u = URL(string: r.url) else { return }
+    onMsg(tr("بدأ التحميل", "Download started"))
+    Task {
+        do {
+            let (tmp, _) = try await URLSession.shared.download(from: u)
+            let ext = u.pathExtension.isEmpty ? "mp4" : u.pathExtension
+            let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("Downloads")
+            try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            let bad = CharacterSet(charactersIn: "/:\\?%*|\"<>").union(.newlines)
+            let nm = r.title.components(separatedBy: bad).joined(separator: " ")
+            let dst = dir.appendingPathComponent((nm.isEmpty ? "video" : nm) + "." + ext)
+            try? FileManager.default.removeItem(at: dst)
+            try FileManager.default.moveItem(at: tmp, to: dst)
+            await MainActor.run { onMsg(tr("تم التحميل في ملفات التطبيق", "Saved in the app files")) }
+        } catch {
+            await MainActor.run { onMsg(tr("تعذر التحميل", "Download failed")) }
+        }
     }
 }

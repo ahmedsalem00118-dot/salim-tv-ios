@@ -15,6 +15,10 @@ import CryptoKit
     @Published var showEntry = false
     @Published var busy = false
     @Published var error = ""
+    /// Server asked this device to update (signed flag). Decided once per app start.
+    @Published var forceUpdate = false
+    private var forceDone = false
+    static var appVersion: String { (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "0" }
 
     private let day = 86_400_000.0
     private var pub: Data { Data(base64Encoded: LicenseMgr.pubB64) ?? Data() }
@@ -42,7 +46,7 @@ import CryptoKit
         default: return tr("غير مفعّل", "Not active")
         }
     }
-    var blocking: Bool { status == .checking || status == .needsInternet || status == .locked || showEntry }
+    var blocking: Bool { forceUpdate || status == .checking || status == .needsInternet || status == .locked || showEntry }
     var bannerVisible: Bool { status == .trial && daysLeft <= 7 && !showEntry }
 
     func start() { Task { await refresh() } }
@@ -62,7 +66,7 @@ import CryptoKit
         guard let (data, resp) = try? await URLSession.shared.data(for: r), let h = resp as? HTTPURLResponse else { return nil }
         return (h.statusCode, data)
     }
-    private func base() -> [String: Any] { ["device_id": deviceId, "platform": "ios"] }
+    private func base() -> [String: Any] { ["device_id": deviceId, "platform": "ios", "app_version": LicenseMgr.appVersion] }
 
     private func refresh() async {
         if let r = await call("/v1/status", base()), r.0 == 200, accept(r.1, online: true) { return }
@@ -84,6 +88,7 @@ import CryptoKit
         if !online && (now > validUntil || now < serverTime - day) { return false } // stale cache or clock turned back
         if online { UserDefaults.standard.set(payload, forKey: "lic.payload"); UserDefaults.standard.set(sigS, forKey: "lic.sig") }
         expiresAt = exp
+        if !forceDone { forceUpdate = (p["force_update"] as? Bool) ?? false; if online { forceDone = true } }
         if state == "active" && exp > now { status = .active }
         else if state == "trial" && exp > now { status = .trial }
         else { status = .locked }
@@ -131,6 +136,9 @@ struct LicenseGateView: View {
     @ObservedObject var lic = LicenseMgr.shared
     @State var code = ""
     var body: some View {
+        if lic.forceUpdate { ForceUpdateView() } else { gate }
+    }
+    var gate: some View {
         ZStack {
             Color.bg.ignoresSafeArea()
             VStack(spacing: 14) {
@@ -170,4 +178,65 @@ struct LicenseGateView: View {
 
 func arDays(_ d: Int) -> String {
     switch d { case 1: return "يوم واحد"; case 2: return "يومين"; case 3...10: return "\(d) أيام"; default: return "\(d) يوم" }
+}
+
+
+/// Blocking "must update" screen, shown instead of the app when the licence server flags this device.
+/// There is no way past it except updating. It lifts by itself when the update channel has nothing newer than the installed version.
+struct ForceUpdateView: View {
+    @ObservedObject var lic = LicenseMgr.shared
+    enum Phase { case checking, update(String, URL), failed }
+    @State private var phase: Phase = .checking
+    static let channelTag = "ios-test"   // update line this build follows (the test line)
+
+    static func parts(_ v: String) -> [Int] { v.split(separator: ".").map { Int($0.filter { $0.isNumber }) ?? 0 } }
+    static func newer(_ a: String, than b: String) -> Bool {
+        let x = parts(a), y = parts(b)
+        for i in 0..<max(x.count, y.count) {
+            let p = i < x.count ? x[i] : 0, q = i < y.count ? y[i] : 0
+            if p != q { return p > q }
+        }
+        return false
+    }
+    func check() async {
+        phase = .checking
+        guard let u = URL(string: "https://api.github.com/repos/ahmedsalem00118-dot/salim-tv-ios/releases/tags/" + ForceUpdateView.channelTag) else { phase = .failed; return }
+        var r = URLRequest(url: u); r.timeoutInterval = 12; r.setValue("salimtv-app", forHTTPHeaderField: "User-Agent")
+        guard let (data, resp) = try? await URLSession.shared.data(for: r), (resp as? HTTPURLResponse)?.statusCode == 200,
+              let o = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { phase = .failed; return }
+        let body = (o["body"] as? String) ?? ""
+        var ver = ""
+        if let m = body.range(of: "version:\\s*([0-9.]+)", options: .regularExpression) {
+            ver = String(body[m]).replacingOccurrences(of: "version:", with: "").trimmingCharacters(in: .whitespaces)
+        }
+        if ver.isEmpty { phase = .failed; return }
+        if !ForceUpdateView.newer(ver, than: LicenseMgr.appVersion) { lic.forceUpdate = false; return }
+        let page = URL(string: (o["html_url"] as? String) ?? "") ?? u
+        phase = .update(ver, page)
+    }
+    var body: some View {
+        ZStack {
+            Color.bg.ignoresSafeArea()
+            VStack(spacing: 14) {
+                NeonLogo(size: 40)
+                Text(tr("لازم تحدّث التطبيق عشان تكمل", "You must update to continue")).font(.title2.bold()).foregroundColor(.white).multilineTextAlignment(.center)
+                Text(tr("في إصدار جديد جاهز", "A new version is ready")).font(.subheadline).foregroundColor(.gray)
+                switch phase {
+                case .checking:
+                    ProgressView().padding(.top, 6)
+                case .update(let ver, let url):
+                    Button { UIApplication.shared.open(url) } label: {
+                        Text(tr("تحديث", "Update")).font(.headline).foregroundColor(.black).frame(maxWidth: .infinity).padding(12).background(Color.accent).cornerRadius(12)
+                    }
+                    Text(tr("الإصدار الحالي ", "Current ") + LicenseMgr.appVersion + tr(" ← المطلوب ", " → required ") + ver).font(.footnote).foregroundColor(.gray)
+                case .failed:
+                    Text(tr("تأكد من الإنترنت وحاول تاني", "Check your internet and try again")).font(.footnote).foregroundColor(.neonRed)
+                    Button { Task { await check() } } label: {
+                        Text(tr("إعادة المحاولة", "Retry")).font(.headline).foregroundColor(.black).frame(maxWidth: .infinity).padding(12).background(Color.accent).cornerRadius(12)
+                    }
+                }
+            }.padding(24).frame(maxWidth: 460)
+        }
+        .task { await check() }
+    }
 }

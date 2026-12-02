@@ -186,8 +186,8 @@ struct SectionView: View {
     func sideRow(_ label: String, _ count: String, _ on: Bool, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 4) {
-                Text(label).font(.system(size: 13, weight: on ? .bold : .regular)).foregroundColor(.white).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
-                if !count.isEmpty { Text(count).font(.system(size: 11, design: .monospaced)).fontWeight(on ? .bold : .regular).foregroundColor(on ? Color.white : Color(white: 0.72)) }
+                Text(label).font(.system(size: 12, weight: on ? .bold : .regular)).foregroundColor(.white).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
+                if !count.isEmpty { Text(count).font(.system(size: 10, design: .monospaced)).fontWeight(on ? .bold : .regular).foregroundColor(on ? Color.white : Color(white: 0.72)) }
             }.padding(.horizontal, 10).padding(.vertical, 12).background(on ? Color.selCat : Color.clear).cornerRadius(9).padding(.horizontal, 6)
         }.buttonStyle(.plain)
     }

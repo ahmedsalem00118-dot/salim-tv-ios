@@ -43,7 +43,7 @@ struct GlobalSearchView: View {
                     let res = results
                     if res.isEmpty {
                         Spacer()
-                        Text(loading ? tr("جاري تحميل الأقسام للبحث...", "Loading sections for search...") : tr("لا توجد نتائج", "No results")).foregroundColor(.white)
+                        if loading { ProgressView() } else { Text(tr("لا توجد نتائج", "No results")).foregroundColor(.white) }
                         Spacer()
                     } else {
                         ItemsGrid(items: Array(res.prefix(limit)), kind: "all", play: $play)

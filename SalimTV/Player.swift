@@ -290,6 +290,11 @@ struct PlayerScreen: View {
                 GlassOrb(size: 40, action: { locked = true; controls = false; hideTask?.cancel(); lockHint = false }) {
                     Text("🔒").font(.system(size: 15))
                 }
+                if !req.live {
+                    GlassOrb(size: 40, action: { if let r = model.current { downloadVideo(r) { say($0) } }; poke() }) {
+                        Text("⬇").font(.system(size: 15))
+                    }
+                }
                 Spacer()
             }.padding(.horizontal, 12).padding(.top, 8)
             .opacity(controls && !locked ? 1 : 0).allowsHitTesting(controls && !locked)
