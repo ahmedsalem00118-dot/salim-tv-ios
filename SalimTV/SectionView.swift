@@ -219,7 +219,7 @@ struct SectionView: View {
         let res = index.search(shownQ).filter { !st.itemHidden($0) }
         return VStack(spacing: 6) {
             if index.loading { Text(tr("جاري تحديث القائمة... ", "Updating list... ") + index.progress).font(.caption).foregroundColor(.gray) }
-            if index.items.isEmpty && index.error == nil { Spacer(); Text(tr("جاري تحميل القسم للبحث...", "Loading section for search...") + " " + index.progress).foregroundColor(.white); Spacer() }
+            if index.items.isEmpty && index.error == nil { ProgressView().padding(.top, 28); Text(tr("جاري تحميل القسم للبحث...", "Loading section for search...") + " " + index.progress).font(.caption).foregroundColor(.gray); Spacer(minLength: 0) }
             else if let e = index.error, index.items.isEmpty { Spacer(); Text(tr("تعذر تحميل القسم", "Could not load section") + " (\(e))").foregroundColor(.white); Spacer() }
             else if res.isEmpty { Spacer(); Text(tr("لا توجد نتائج", "No results") + " (\(index.items.count))").foregroundColor(.white); Spacer() }
             else {
@@ -244,7 +244,7 @@ struct SectionView: View {
                     }
                 }.padding(12) }
             }
-        } else if loadingCat { Spacer(); ProgressView(); Spacer() }
+        } else if loadingCat { ProgressView().padding(.top, 28); Spacer(minLength: 0) }
         else if let e = err { Spacer(); Text(e).foregroundColor(.white); Spacer() }
         else if list.isEmpty { Spacer(); Text(tr("فارغ", "Empty")).foregroundColor(.white); Spacer() }
         else { ItemsGrid(items: list.filter { !st.itemHidden($0) }, kind: kind, play: $play) }

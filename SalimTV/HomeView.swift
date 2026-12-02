@@ -60,8 +60,8 @@ struct HomeView: View {
                                     Text(t.1).font(.system(size: 22, weight: .heavy)).foregroundColor(.white).lineLimit(1).minimumScaleFactor(0.7)
                                 }
                                     .frame(maxWidth: .infinity, alignment: .leading).padding(14)
-                                    .background(LinearGradient(colors: [t.3.opacity(0.35), t.3.opacity(0.9)], startPoint: .topLeading, endPoint: .bottomTrailing)).cornerRadius(20)
-                                    .overlay(RoundedRectangle(cornerRadius: 20).stroke(t.3, lineWidth: 1.5))
+                                    .background(t.2 == "radio" ? AnyShapeStyle(LinearGradient(colors: [t.3.opacity(0.35), t.3.opacity(0.9)], startPoint: .topLeading, endPoint: .bottomTrailing)) : AnyShapeStyle(Color.card)).cornerRadius(20)
+                                    .overlay(RoundedRectangle(cornerRadius: 20).stroke(t.2 == "radio" ? t.3 : Color.white.opacity(0.2), lineWidth: t.2 == "radio" ? 1.5 : 1))
                             }.buttonStyle(.plain)
                         }
                     }
