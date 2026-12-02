@@ -11,6 +11,13 @@ final class AppState: ObservableObject {
     @Published var api: Api? = nil
     @Published var lang: String { didSet { d.set(lang, forKey: "lang") } }
     @Published var favs: [Item] = []
+    @Published var contentEpoch = 0
+    /// 1.17 "تحديث المحتوى": drop the cached lists and reload channels, movies and series from the server.
+    func refreshContent() {
+        guard let api = api else { return }
+        for k in ["live", "vod", "series"] { SectionIndexes.shared.get(k).reload(api: api) }
+        contentEpoch += 1
+    }
     @Published var resume: [Resume] = []
     @Published var watched: Set<String> = []
     @Published var locked: Set<String> = []

@@ -18,6 +18,11 @@ final class SectionIndex: ObservableObject {
     }
     private struct Disk: Codable { var ts: Double; var items: [Item] }
 
+    func reload(api: Api) {
+        try? FileManager.default.removeItem(at: file(api))
+        started = false
+        start(api: api)
+    }
     func start(api: Api) {
         if started { return }; started = true
         Task {
@@ -169,7 +174,7 @@ struct SectionView: View {
             .sheet(isPresented: $showOrder) { OrderSheet(key: "cats:\(kind)", entries: arabicFirstCats(cats).map { ($0.id, $0.name) }) }
         }
         .navigationViewStyle(.stack)
-        .task { if let api = st.api { index.start(api: api); await loadCats(api) } }
+        .task(id: st.contentEpoch) { if let api = st.api { index.start(api: api); await loadCats(api) } }
         .onChange(of: sel) { _ in if portraitPhone { withAnimation { showCats = false } } }
         .onChange(of: q) { v in
             limit = 100

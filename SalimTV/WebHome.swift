@@ -194,6 +194,7 @@ struct WebLogo: View {
 struct WebHeader: View {
     @EnvironmentObject var st: AppState
     var onSearch: () -> Void = {}
+    @State var refreshing = false
     @State var wx: (Int, Int)? = nil
     var body: some View {
         HStack(spacing: 10) {
@@ -216,6 +217,11 @@ struct WebHeader: View {
                     Text(WebFmt.f("EEEE، d MMMM", ctx.date, ar: st.lang == "ar")).font(.system(size: 10)).foregroundColor(.gray).lineLimit(1).minimumScaleFactor(0.7)
                 }
             }
+            Button { st.refreshContent(); refreshing = true; Task { try? await Task.sleep(nanoseconds: 2_500_000_000); await MainActor.run { refreshing = false } } } label: {
+                Text(refreshing ? tr("جاري التحديث...", "Refreshing...") : tr("تحديث المحتوى", "Refresh content")).font(.system(size: 11, weight: .bold)).foregroundColor(.white)
+                    .padding(.horizontal, 10).padding(.vertical, 6).background(Color.chip).clipShape(Capsule())
+                    .overlay(Capsule().stroke(Color.accent.opacity(0.25), lineWidth: 1))
+            }.buttonStyle(.plain)
             Button(action: onSearch) { Image(systemName: "magnifyingglass").font(.system(size: 17, weight: .semibold)).foregroundColor(.white).padding(8) }.buttonStyle(.plain)
         }
         .task {
