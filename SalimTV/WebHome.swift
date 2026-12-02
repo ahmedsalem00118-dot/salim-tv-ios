@@ -193,6 +193,7 @@ struct WebLogo: View {
 
 struct WebHeader: View {
     @EnvironmentObject var st: AppState
+    var onSearch: () -> Void = {}
     @State var wx: (Int, Int)? = nil
     var body: some View {
         HStack(spacing: 10) {
@@ -215,6 +216,7 @@ struct WebHeader: View {
                     Text(WebFmt.f("EEEE، d MMMM", ctx.date, ar: st.lang == "ar")).font(.system(size: 10)).foregroundColor(.gray).lineLimit(1).minimumScaleFactor(0.7)
                 }
             }
+            Button(action: onSearch) { Image(systemName: "magnifyingglass").font(.system(size: 17, weight: .semibold)).foregroundColor(.white).padding(8) }.buttonStyle(.plain)
         }
         .task {
             while !Task.isCancelled {

@@ -1,0 +1,31 @@
+name: iOS compile check
+on:
+  push:
+    branches: [v1.17]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fuzzy matching tests
+        run: |
+          mkdir -p /tmp/ft && cp scripts/fuzzy_test.swift /tmp/ft/main.swift
+          swiftc -o /tmp/ft/ft /tmp/ft/main.swift SalimTV/Fuzzy.swift
+          /tmp/ft/ft
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate project
+        run: xcodegen generate
+      - name: Pods
+        run: pod install
+      - name: Build (unsigned)
+        shell: bash
+        run: |
+          set -o pipefail
+          xcodebuild -workspace SalimTV.xcworkspace -scheme SalimTV -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            clean build 2>&1 | grep -E 'error:|BUILD|\*\*' | head -80

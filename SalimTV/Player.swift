@@ -304,7 +304,7 @@ struct PlayerScreen: View {
             }
             .padding(.horizontal, 56)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .opacity(controls && !locked ? 1 : 0).allowsHitTesting(controls && !locked)
+            .opacity(controls && !locked && !model.failed ? 1 : 0).allowsHitTesting(controls && !locked && !model.failed)
             .animation(.easeInOut(duration: 0.15), value: controls)
             // Locked: only the unlock orb shows on tap
             if locked && lockHint {

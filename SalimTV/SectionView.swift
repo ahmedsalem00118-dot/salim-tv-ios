@@ -14,7 +14,7 @@ final class SectionIndex: ObservableObject {
 
     private func file(_ api: Api) -> URL {
         let dir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-        return dir.appendingPathComponent("idx_\(kind)_\(abs((api.server + api.user).hashValue)).json")
+        return dir.appendingPathComponent("idx2_\(kind)_\(abs((api.server + api.user).hashValue)).json")
     }
     private struct Disk: Codable { var ts: Double; var items: [Item] }
 
@@ -28,6 +28,14 @@ final class SectionIndex: ObservableObject {
             }
             if fresh { return }
             await MainActor.run { loading = true }
+            // 1.17: one request for the whole section first (partial per-category loads were cached before)
+            if let whole = try? await api.items(kind, cat: nil), !whole.isEmpty {
+                var seen0 = Set<String>(); let w = whole.filter { seen0.insert($0.id).inserted }
+                await apply(w)
+                if let data = try? JSONEncoder().encode(Disk(ts: Date().timeIntervalSince1970, items: w)) { try? data.write(to: file(api)) }
+                await MainActor.run { loading = false }
+                return
+            }
             let cats = (try? await api.categories(kind)) ?? []
             var acc: [Item] = []
             var done = 0
@@ -119,7 +127,7 @@ struct SectionView: View {
         return st.resume.filter { $0.req.key.hasPrefix(p) }
     }
 
-    var sidebarW: CGFloat { portraitPhone ? UIScreen.main.bounds.width * 0.55 : (hSize == .compact ? max(UIScreen.main.bounds.width * 0.28, 150) : min(max(UIScreen.main.bounds.width * 0.32, 112), 240)) }
+    var sidebarW: CGFloat { portraitPhone ? UIScreen.main.bounds.width * 0.55 : (hSize == .compact ? max(UIScreen.main.bounds.width * 0.23, 130) : min(max(UIScreen.main.bounds.width * 0.26, 104), 200)) }
     var selName: String {
         if sel == "__fav" { return tr("المفضلة", "Favorites") }
         if sel == "__cont" { return tr("متابعة المشاهدة", "Continue watching") }
@@ -140,7 +148,6 @@ struct SectionView: View {
                 VStack(spacing: 0) {
                     HStack(spacing: 8) {
                         if portraitPhone { Button { withAnimation { showCats.toggle() } } label: { Text("☰").font(.system(size: 18, weight: .bold)).foregroundColor(.white).padding(.horizontal, 12).padding(.vertical, 4).purple3D(10) } }
-                        Button { showOrder = true } label: { Image(systemName: "arrow.up.arrow.down").foregroundColor(.white).padding(8) }
                         Spacer()
                         Text(selName).font(.system(size: 18, weight: .bold)).foregroundColor(.white).lineLimit(1)
                         if let c = selCount { Text("(\(c))").font(.system(size: 14, weight: .bold)).foregroundColor(.accent) }
@@ -182,20 +189,9 @@ struct SectionView: View {
 
     var sidebar: some View {
         VStack(spacing: 6) {
-            HStack(spacing: 6) {
-                Image(systemName: "magnifyingglass").font(.system(size: 11)).foregroundColor(.gray)
-                TextField(tr("بحث في الأقسام", "Search categories"), text: $catQ).font(.system(size: 12)).foregroundColor(.white).disableAutocorrection(true).autocapitalization(.none)
-                if let sc = sel, sc != "__fav", sc != "__cont", st.pinSet {
-                    let hk = "cat:\(kind):\(sc)"
-                    Button { if st.unlocked { st.toggleLock(hk) } } label: {
-                        Text(st.isLocked(hk) ? "🔓" : "🙈").font(.system(size: 14)).opacity(st.unlocked ? 1 : 0.4)
-                    }.buttonStyle(.plain)
-                }
-            }.padding(8).background(Color.headerBtn).cornerRadius(10)
-            .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.white.opacity(0.12), lineWidth: 1)).padding(.horizontal, 6).padding(.top, 6)
             HStack { Text(kindLabel).font(.system(size: 11)).foregroundColor(.gray); Spacer()
                 Text(index.items.isEmpty ? "…" : fmtNum(index.items.count)).font(.system(size: 12, weight: .bold, design: .monospaced)).foregroundColor(.accent) }
-                .padding(.horizontal, 10).padding(.vertical, 6).background(Color.chip).cornerRadius(8).padding(.horizontal, 6)
+                .padding(.horizontal, 10).padding(.vertical, 6).background(Color.chip).cornerRadius(8).padding(.horizontal, 6).padding(.top, 6)
             ScrollView {
                 LazyVStack(spacing: 0) {
                     sideRow("★ " + tr("المفضلة", "Favorites"), "\(favList.count)", sel == "__fav") { sel = "__fav" }
