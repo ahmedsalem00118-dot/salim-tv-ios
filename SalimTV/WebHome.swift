@@ -184,9 +184,9 @@ struct WebLogo: View {
                 HStack(spacing: 0) {
                     Text("SALIM").foregroundColor(.accent)
                     Text(" TV").foregroundColor(.white)
-                }.font(.system(size: 18, weight: .heavy))
-                Text("SMART TV EDITION").font(.system(size: 9)).tracking(1).foregroundColor(Color.secText)
-            }
+                }.font(.system(size: 18, weight: .heavy)).lineLimit(1).fixedSize()
+                Text("SMART TV EDITION").font(.system(size: 9)).tracking(1).foregroundColor(Color.secText).lineLimit(1).fixedSize()
+            }.fixedSize()
         }
     }
 }
@@ -197,6 +197,7 @@ struct WebHeader: View {
     @State var refreshing = false
     @State var wx: (Int, Int)? = nil
     var body: some View {
+        VStack(spacing: 10) {
         HStack(spacing: 10) {
             WebLogo()
             Spacer(minLength: 4)
@@ -211,18 +212,23 @@ struct WebHeader: View {
                 .padding(.horizontal, 12).padding(.vertical, 6).background(Color.chip).clipShape(Capsule())
                 .overlay(Capsule().stroke(Color.accent.opacity(0.25), lineWidth: 1))
             }
+            Button(action: onSearch) { Image(systemName: "magnifyingglass").font(.system(size: 17, weight: .semibold)).foregroundColor(.white).padding(8) }.buttonStyle(.plain)
+        }
+        HStack(spacing: 10) {
             TimelineView(.periodic(from: Date(), by: 15)) { ctx in
                 VStack(alignment: .trailing, spacing: 1) {
                     Text(WebFmt.f("h:mm a", ctx.date, ar: st.lang == "ar")).font(.system(size: 17, weight: .bold, design: .monospaced)).foregroundColor(.white)
                     Text(WebFmt.f("EEEE، d MMMM", ctx.date, ar: st.lang == "ar")).font(.system(size: 10)).foregroundColor(.gray).lineLimit(1).minimumScaleFactor(0.7)
                 }
             }
+            Spacer(minLength: 4)
             Button { st.refreshContent(); refreshing = true; Task { try? await Task.sleep(nanoseconds: 2_500_000_000); await MainActor.run { refreshing = false } } } label: {
                 Text(refreshing ? tr("جاري التحديث...", "Refreshing...") : tr("تحديث المحتوى", "Refresh content")).font(.system(size: 11, weight: .bold)).foregroundColor(.white)
                     .padding(.horizontal, 10).padding(.vertical, 6).background(Color.chip).clipShape(Capsule())
                     .overlay(Capsule().stroke(Color.accent.opacity(0.25), lineWidth: 1))
             }.buttonStyle(.plain)
-            Button(action: onSearch) { Image(systemName: "magnifyingglass").font(.system(size: 17, weight: .semibold)).foregroundColor(.white).padding(8) }.buttonStyle(.plain)
+        }
+        }
         }
         .task {
             while !Task.isCancelled {

@@ -25,7 +25,10 @@ final class SectionIndex: ObservableObject {
     }
     func start(api: Api) {
         if started { return }; started = true
-        Task {
+        Task { await IndexGate.shared.run { await self.runLoad(api) } }
+    }
+    private func runLoad(_ api: Api) async {
+        do {
             var fresh = false
             if let data = try? Data(contentsOf: file(api)), let d = try? JSONDecoder().decode(Disk.self, from: data) {
                 await apply(d.items)
@@ -121,7 +124,7 @@ struct SectionView: View {
     }
 
     var visibleCats: [Category] {
-        let base = arabicFirstCats(cats.filter { !st.hidden("cat:\(kind):\($0.id)") })
+        let base = arabicFirstCats(cats.filter { !st.hidden("cat:\(kind):\($0.id)") && !isProviderInfoCat($0.name) })
         return st.applyOrder("cats:\(kind)", base) { $0.id }
     }
     func arabicFirstCats(_ c: [Category]) -> [Category] { c.filter { isArabicName($0.name) } + c.filter { !isArabicName($0.name) } }
@@ -166,9 +169,9 @@ struct SectionView: View {
                             sidebar.frame(width: sidebarW).background(Color.panel)
                             Rectangle().fill(Color.white.opacity(0.12)).frame(width: 1)
                         }
-                        Group { if !shownQ.isEmpty { searchResults } else { content } }.frame(maxWidth: .infinity)
+                        VStack(spacing: 0) { if !shownQ.isEmpty { searchResults } else { content } }.frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
-                }
+                }.frame(maxHeight: .infinity, alignment: .top)
             }
             .navigationBarHidden(true)
             .sheet(isPresented: $showOrder) { OrderSheet(key: "cats:\(kind)", entries: arabicFirstCats(cats).map { ($0.id, $0.name) }) }
@@ -309,5 +312,22 @@ struct ItemLinkRow: View {
                 Spacer()
             }
         }.buttonStyle(.plain)
+    }
+}
+
+/// Provider pseudo-category that holds account info, not channels.
+func isProviderInfoCat(_ n: String) -> Bool { let l = n.lowercased(); return l.contains("account information") || l.contains("accout information") }
+
+/// Runs index loads one at a time so live, movies and series are never decoded in memory together.
+actor IndexGate {
+    static let shared = IndexGate()
+    private var busy = false
+    private var waiters: [CheckedContinuation<Void, Never>] = []
+    func run(_ work: @escaping () async -> Void) async {
+        if busy { await withCheckedContinuation { waiters.append($0) } }
+        busy = true
+        await work()
+        busy = false
+        if !waiters.isEmpty { waiters.removeFirst().resume() }
     }
 }

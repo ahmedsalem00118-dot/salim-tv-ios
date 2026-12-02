@@ -1,7 +1,7 @@
 name: Build test IPA
 on:
   push:
-    branches: [v1.18-test]
+    branches: [v1.19-test]
   workflow_dispatch:
 permissions:
   contents: write
@@ -41,4 +41,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete ios-test --yes --cleanup-tag || true
-          gh release create ios-test SalimTV-test.ipa --prerelease --title "Salim TV iOS 1.18" --notes "version: 1.18 - Forced update (the admin panel can force a device or everyone to update; the app shows a must-update screen at start), the app reports its version to the licence server, download button next to the lock in the player, subtitle and audio-track and rotate buttons hidden (kept behind switches), smaller side-list text, accounts duplicate protection, spinner-only search loading. Rollback: tag ios-v1.17 (then ios-v1.16). Build ${GITHUB_SHA::7}"
+          gh release create ios-test SalimTV-test.ipa --prerelease --title "Salim TV iOS 1.19" --notes "version: 1.19 - Fixes: home header no longer wraps letter by letter (two rows), bottom of home no longer hidden behind the tab bar, live/movies/series list no longer floats mid-screen with an empty area, provider Account Information pseudo-category hidden, section indexes load one at a time to cut memory. Rollback: tag ios-v1.18 (then ios-v1.17). Build ${GITHUB_SHA::7}"

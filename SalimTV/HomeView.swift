@@ -82,7 +82,7 @@ struct HomeView: View {
                             HStack(spacing: 10) { ForEach(favs, id: \.uid) { f in ItemLink(item: f, play: $play).frame(width: 110) } }
                         }
                     }
-                }.padding(14)
+                }.padding(14).padding(.bottom, 110)
             }
         }
         .sheet(isPresented: $showSearch) { GlobalSearchView(play: $play).environmentObject(st) }
