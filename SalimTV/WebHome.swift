@@ -290,7 +290,7 @@ struct RadioMiniCard: View {
                     Text(tr("اضغط لعرض كل الإذاعات", "Tap to see all stations")).font(.system(size: 10)).foregroundColor(.gray)
                 }.frame(maxWidth: .infinity, alignment: .leading)
             }.buttonStyle(.plain)
-            Button { if !list.isEmpty { idx = (idx - 1 + list.count) % list.count } } label: { Text("⏮").font(.system(size: 18)).padding(6) }.buttonStyle(.plain)
+            Button { if !list.isEmpty { idx = (idx - 1 + list.count) % list.count } } label: { Text("⏭").font(.system(size: 18)).padding(6) }.buttonStyle(.plain)
             Button {
                 guard !list.isEmpty else { return }
                 let s = list[idx % list.count]
@@ -299,7 +299,7 @@ struct RadioMiniCard: View {
                 Text("▶").font(.system(size: 18)).foregroundColor(.white).frame(width: 44, height: 44)
                     .background(LinearGradient(colors: [Color(red: 1, green: 122/255, blue: 24/255), .neonRed], startPoint: .topLeading, endPoint: .bottomTrailing)).clipShape(Circle())
             }.buttonStyle(.plain)
-            Button { if !list.isEmpty { idx = (idx + 1) % list.count } } label: { Text("⏭").font(.system(size: 18)).padding(6) }.buttonStyle(.plain)
+            Button { if !list.isEmpty { idx = (idx + 1) % list.count } } label: { Text("⏮").font(.system(size: 18)).padding(6) }.buttonStyle(.plain)
         }
         .padding(12).background(Color.card).cornerRadius(20)
         .overlay(RoundedRectangle(cornerRadius: 20).stroke(Color.white.opacity(0.2), lineWidth: 1))
