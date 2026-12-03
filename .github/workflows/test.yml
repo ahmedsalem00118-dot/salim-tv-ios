@@ -1,7 +1,7 @@
 name: Build test IPA
 on:
   push:
-    branches: [v1.20-test]
+    branches: [v1.21-test]
   workflow_dispatch:
 permissions:
   contents: write
@@ -41,4 +41,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete ios-test --yes --cleanup-tag || true
-          gh release create ios-test SalimTV-test.ipa --prerelease --title "Salim TV iOS 1.20" --notes "version: 1.20 - Fix: app name now reads SALIM TV (it was flipped to TVSALIM on right-to-left screens); colours match Android. Rollback: tag ios-v1.19 (then ios-v1.18). Build ${GITHUB_SHA::7}"
+          gh release create ios-test SalimTV-test.ipa --prerelease --title "Salim TV iOS 1.21" --notes "version: 1.21 - Home: thin tan line icons on the four cards instead of emoji, and the expiry strip moved to the top. Rollback: tag ios-v1.20 (then ios-v1.19). Build ${GITHUB_SHA::7}"

@@ -37,6 +37,16 @@ struct HomeView: View {
             Color.bg.ignoresSafeArea()
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
+                    HStack(alignment: .center, spacing: 12) {
+                        if let a = st.acct { SubscriptionCard(a: a) }
+                        Button { st.showAccounts = true } label: {
+                            VStack(spacing: 3) {
+                                Text("+").font(.system(size: 24)).foregroundColor(.white).frame(width: 48, height: 48).background(Color.headerBtn).clipShape(Circle())
+                                    .overlay(Circle().stroke(Color.white.opacity(0.2), lineWidth: 1))
+                                Text(tr("حسابات", "ADD")).font(.system(size: 10, weight: .bold)).foregroundColor(.gray)
+                            }
+                        }.buttonStyle(.plain)
+                    }
                     WebHeader(onSearch: { showSearch = true })
                     .onAppear { if let api = st.api { liveIx.start(api: api); vodIx.start(api: api); serIx.start(api: api) } }
                     RadioMiniCard(play: $play) { goTab(4) }
@@ -52,7 +62,7 @@ struct HomeView: View {
                                 let n: Int = t.2 == "live" ? liveIx.items.count : t.2 == "vod" ? vodIx.items.count : t.2 == "series" ? serIx.items.count : 0
                                 VStack(alignment: .leading, spacing: 8) {
                                     HStack {
-                                        Text(t.0).font(.system(size: 22)).frame(width: 44, height: 44).background(Color.white.opacity(0.2)).cornerRadius(12)
+                                        Image(systemName: t.2 == "live" ? "tv" : t.2 == "vod" ? "film" : t.2 == "series" ? "square.stack" : "radio").font(.system(size: 21, weight: .light)).foregroundColor(.panelTitle).frame(width: 44, height: 44).background(Color.white.opacity(0.2)).cornerRadius(12)
                                         Spacer()
                                         if t.2 == "radio" { Text("\(loadStations().count) Stations").font(.system(size: 11, weight: .bold, design: .monospaced)).foregroundColor(.accent).padding(.horizontal, 9).padding(.vertical, 5).background(Color.black.opacity(0.6)).clipShape(Capsule()) }
                                         else if n > 0 { Text(fmtNum(n)).font(.system(size: 11, weight: .bold, design: .monospaced)).foregroundColor(.accent).padding(.horizontal, 9).padding(.vertical, 5).background(Color.black.opacity(0.6)).clipShape(Capsule()) }
@@ -64,16 +74,6 @@ struct HomeView: View {
                                     .overlay(RoundedRectangle(cornerRadius: 20).stroke(t.2 == "radio" ? t.3 : Color.white.opacity(0.2), lineWidth: t.2 == "radio" ? 1.5 : 1))
                             }.buttonStyle(.plain)
                         }
-                    }
-                    HStack(alignment: .center, spacing: 12) {
-                        if let a = st.acct { SubscriptionCard(a: a) }
-                        Button { st.showAccounts = true } label: {
-                            VStack(spacing: 3) {
-                                Text("+").font(.system(size: 24)).foregroundColor(.white).frame(width: 48, height: 48).background(Color.headerBtn).clipShape(Circle())
-                                    .overlay(Circle().stroke(Color.white.opacity(0.2), lineWidth: 1))
-                                Text(tr("حسابات", "ADD")).font(.system(size: 10, weight: .bold)).foregroundColor(.gray)
-                            }
-                        }.buttonStyle(.plain)
                     }
                     let favs = st.favs.filter { !st.itemHidden($0) }
                     if !favs.isEmpty {
