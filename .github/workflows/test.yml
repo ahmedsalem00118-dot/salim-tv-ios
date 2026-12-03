@@ -1,7 +1,7 @@
 name: Build test IPA
 on:
   push:
-    branches: [v1.19-test]
+    branches: [v1.20-test]
   workflow_dispatch:
 permissions:
   contents: write
@@ -41,4 +41,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete ios-test --yes --cleanup-tag || true
-          gh release create ios-test SalimTV-test.ipa --prerelease --title "Salim TV iOS 1.19" --notes "version: 1.19 - Fixes: home header no longer wraps letter by letter (two rows), bottom of home no longer hidden behind the tab bar, live/movies/series list no longer floats mid-screen with an empty area, provider Account Information pseudo-category hidden, section indexes load one at a time to cut memory. Rollback: tag ios-v1.18 (then ios-v1.17). Build ${GITHUB_SHA::7}"
+          gh release create ios-test SalimTV-test.ipa --prerelease --title "Salim TV iOS 1.20" --notes "version: 1.20 - Fix: app name now reads SALIM TV (it was flipped to TVSALIM on right-to-left screens); colours match Android. Rollback: tag ios-v1.19 (then ios-v1.18). Build ${GITHUB_SHA::7}"

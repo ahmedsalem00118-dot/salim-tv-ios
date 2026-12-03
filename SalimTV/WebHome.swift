@@ -182,9 +182,10 @@ struct WebLogo: View {
                 .overlay(RoundedRectangle(cornerRadius: 12).stroke(LinearGradient(colors: [Color.purpleTop, .accent], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 2))
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 0) {
-                    Text("SALIM").foregroundColor(.accent)
-                    Text(" TV").foregroundColor(.white)
+                    Text("SALIM").foregroundColor(.white)
+                    Text(" TV").foregroundColor(.accent)
                 }.font(.system(size: 18, weight: .heavy)).lineLimit(1).fixedSize()
+                .environment(\.layoutDirection, .leftToRight)
                 Text("SMART TV EDITION").font(.system(size: 9)).tracking(1).foregroundColor(Color.secText).lineLimit(1).fixedSize()
             }.fixedSize()
         }
