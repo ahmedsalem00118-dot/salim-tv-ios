@@ -182,7 +182,7 @@ struct WebLogo: View {
                 .overlay(RoundedRectangle(cornerRadius: 12).stroke(LinearGradient(colors: [Color.purpleTop, .accent], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 2))
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 0) {
-                    Text("SALIM").foregroundColor(.white)
+                    Text("Salim").foregroundColor(.white)
                     Text(" TV").foregroundColor(.accent)
                 }.font(.system(size: 18, weight: .heavy)).lineLimit(1).fixedSize()
                 .environment(\.layoutDirection, .leftToRight)
