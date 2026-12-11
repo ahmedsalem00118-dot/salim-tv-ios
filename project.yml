@@ -12,8 +12,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.salimtv.ios
-        MARKETING_VERSION: "1.18"
-        CURRENT_PROJECT_VERSION: "18"
+        MARKETING_VERSION: "1.18.1"
+        CURRENT_PROJECT_VERSION: "23"
         GENERATE_INFOPLIST_FILE: NO
         TARGETED_DEVICE_FAMILY: "1,2"
         SWIFT_VERSION: "5.0"
@@ -31,7 +31,7 @@ targets:
         UILaunchScreen: {}
         UIApplicationSupportsIndirectInputEvents: true
         LSRequiresIPhoneOS: true
-        CFBundleShortVersionString: "1.18"
-        CFBundleVersion: "18"
+        CFBundleShortVersionString: "1.18.1"
+        CFBundleVersion: "23"
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]

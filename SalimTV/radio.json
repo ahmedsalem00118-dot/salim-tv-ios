@@ -104,6 +104,14 @@
   "url": "https://qurango.net/radio/saud_alshuraim"
  },
  {
+  "id": "quran_mohamed_refaat",
+  "ar": "إذاعة الشيخ محمد رفعت",
+  "en": "Sheikh Mohamed Refaat Radio",
+  "country": "egypt",
+  "cat": "quran",
+  "url": "https://radio.mp3islam.com/listen/refaat/radio.mp3"
+ },
+ {
   "id": "eg_9090",
   "ar": "راديو 9090 مصر",
   "en": "Radio 9090 Egypt",
